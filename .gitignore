@@ -1,0 +1,14 @@
+# Node / Next.js
+node_modules/
+.next/
+
+# Python
+.venv/
+__pycache__/
+
+# Env files
+.env
+.env*.local
+
+# OS
+.DS_Store
