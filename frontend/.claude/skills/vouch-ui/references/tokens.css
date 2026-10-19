@@ -1,0 +1,112 @@
+/*
+ * Vouch design tokens — paste into app/globals.css (Tailwind v4).
+ * Keep this file and globals.css in sync: this is the canonical copy.
+ *
+ * Usage examples:
+ *   bg-accent text-accent-fg hover:bg-accent-hover
+ *   bg-surface border border-border rounded-card shadow-card
+ *   text-fg / text-fg-secondary / text-muted
+ *   bg-tile-blue-soft text-tile-blue
+ *   bg-success-soft text-success   (Confirmed badge)
+ *   bg-warning-soft text-warning   (Pending badge)
+ */
+
+@import "tailwindcss";
+
+:root {
+  /* Neutrals */
+  --fg: #111827;
+  --fg-secondary: #374151;
+  --muted: #6b7280;
+  --subtle: #9ca3af;
+  --border: #e8eaee;
+  --border-strong: #d6d9df;
+  --surface: #ffffff;
+  --surface-hover: #f9fafb;
+
+  /* Semantic (do NOT change per role) */
+  --success: #2f7d4f;
+  --success-soft: #e3f4e9;
+  --success-hover: #286b44;
+  --warning: #b86e00;
+  --warning-soft: #fdf0dc;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+
+  /* Icon tiles (moment types, stat cards, courses) */
+  --tile-blue: #3b6fd8;
+  --tile-blue-soft: #e8effc;
+  --tile-green: #3d8b5c;
+  --tile-green-soft: #e6f3eb;
+  --tile-amber: #d98a1c;
+  --tile-amber-soft: #fdf1de;
+  --tile-purple: #6b5bd2;
+  --tile-purple-soft: #eeebfb;
+
+  /* Role accent — student is the default */
+  --accent: #3d8b5c;
+  --accent-hover: #337a4f;
+  --accent-soft: #e7f3ec;
+  --accent-fg: #ffffff;
+  --page-bg: #f3f8f5;
+}
+
+[data-role="professor"] {
+  --accent: #5b4fb8;
+  --accent-hover: #4c41a0;
+  --accent-soft: #eeecfa;
+  --accent-fg: #ffffff;
+  --page-bg: #f5f4fb;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-page: var(--page-bg);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-hover: var(--success-hover);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-blue-soft: var(--tile-blue-soft);
+  --color-tile-green: var(--tile-green);
+  --color-tile-green-soft: var(--tile-green-soft);
+  --color-tile-amber: var(--tile-amber);
+  --color-tile-amber-soft: var(--tile-amber-soft);
+  --color-tile-purple: var(--tile-purple);
+  --color-tile-purple-soft: var(--tile-purple-soft);
+
+  /* Radius scale: inputs/buttons 8, list rows 10, cards 12, auth panels 16 */
+  --radius-control: 8px;
+  --radius-row: 10px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04);
+}
+
+body {
+  background: var(--page-bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}

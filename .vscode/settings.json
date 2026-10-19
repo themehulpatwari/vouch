@@ -1,0 +1,4 @@
+{
+  // Tailwind v4 at-rules (@theme, @apply, @utility, ...) aren't known to the built-in CSS linter
+  "css.lint.unknownAtRules": "ignore"
+}
