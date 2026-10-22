@@ -104,13 +104,13 @@ components/
   ui/       ✅ Logo  ✅ Button (+ buttonStyles)  ✅ Card  ✅ SectionCard  ✅ ViewAllLink
             ✅ StatCard  ✅ IconTile (soft | vivid)  ✅ StatusBadge  ✅ ListRow  ✅ Avatar
             ✅ SearchInput (⌘K)  ✅ NotificationBell  ✅ Menu  ✅ Toast  ✅ EmptyState
-            ⬜ Input  ⬜ PasswordInput  ⬜ GoogleButton  ⬜ Divider  ⬜ AvatarStack
+            ✅ AvatarStack  ⬜ Input  ⬜ PasswordInput  ⬜ GoogleButton  ⬜ Divider
   domain/   ✅ ConfirmationRow  ✅ CourseRow (role-specific right side via `trailing`)
-            ⬜ MomentRow
+            ✅ MomentRow
 lib/
   ✅ cn.ts  ✅ format.ts (formatDate, pluralize)  ✅ types.ts
   ✅ moment-types.ts  ✅ nav.ts (NAV.student, NAV.professor)
-  ✅ mock/professor.ts   ⬜ mock/student.ts
+  ✅ mock/professor.ts  ✅ mock/student.ts
 ```
 
 The professor dashboard (`app/professor/(app)/dashboard/`) is the reference implementation. Copy its structure for the student dashboard:
