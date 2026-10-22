@@ -1,121 +1,133 @@
 # Vouch component specs
 
-All sizes are in px, and every color is a token class (see `tokens.css`). Every component accepts `className` and merges it with `cn()`.
+All sizes are in px, and every color is a token class (see `tokens.css`). Every component accepts `className` and merges it with `cn()`. The code in `components/` is authoritative; this file is the map.
 
 ## Typography scale
 
 | Use | Classes |
 |---|---|
-| Wordmark "Vouch" | `text-[22px] font-extrabold tracking-tight text-fg` |
-| Auth hero headline | `text-[40px] leading-[1.1] font-bold tracking-tight text-fg` |
-| Auth hero subtext | `text-base text-muted max-w-sm` |
-| Page title (Welcome…) | `text-2xl font-semibold text-fg` |
+| Wordmark "Vouch" | `text-[22px] font-extrabold tracking-tight text-fg` (inside `<Logo />`) |
+| Landing / auth headline | `text-[40px] leading-tight font-semibold tracking-tight text-fg` |
+| Page title (Welcome…) | `text-[28px] leading-tight font-semibold tracking-tight`; the name gets `bg-linear-to-r from-accent to-tile-blue bg-clip-text text-transparent` |
 | Page subtitle | `text-sm text-muted` |
-| Card / section title | `text-base font-semibold text-fg` |
-| Stat number | `text-2xl font-bold text-fg` |
-| Stat label | `text-sm font-medium text-fg` |
-| Stat sublabel | `text-xs text-muted` |
+| Section title | `text-[15px] font-semibold tracking-tight text-fg` |
+| Stat number | `text-[26px] font-semibold tracking-tight tabular-nums` |
+| Stat label / sublabel | `text-sm font-medium text-fg` / `text-xs text-muted` |
 | Row title | `text-sm font-semibold text-fg` |
 | Row meta (`CS 320 • Oct 7, 2026`) | `text-xs text-muted` (separator is ` • `) |
-| Link ("View all", "Add Course") | `text-sm font-medium text-accent hover:underline` |
+| Counts in rows | number `font-semibold text-fg`, noun `text-muted` ("**12** students") |
 
-Dates are written as `Oct 7, 2026` and terms as `Fall 2026`.
+Dates are written as `Oct 7, 2026` (`formatDate`) and terms as `Fall 2026`.
 
 ---
 
 ## Layout
 
 ### AppShell
-`flex min-h-screen bg-page`. Fixed `Sidebar` on the left, and a `main` with `flex-1 px-8 py-6` on the right. Takes `role: "student" | "professor"` and sets `data-role` on its root. Every authenticated page renders inside it via `app/student/layout.tsx` / `app/professor/layout.tsx`.
+`<AppShell role>` is a `relative isolate flex min-h-screen` root with `data-role`, containing `<AuroraBackground />`, the `Sidebar`, and `main` (`flex-1 px-4 py-6 md:py-7 md:pr-8 md:pl-4`). Every authenticated page renders inside it via `app/<role>/(app)/layout.tsx`. It has no background of its own; the aurora is the background.
 
-### Sidebar
-- `w-[220px] shrink-0 flex flex-col px-4 py-6`, same background as the page (no border, not white)
-- Wordmark at top (`mb-8 px-3`)
-- Nav list `flex flex-col gap-1`, with **Settings** pinned at the bottom (`mt-auto`)
-- Items come from `lib/nav.ts`:
-  - Student: Dashboard `LayoutDashboard`/`House`, Courses `BookOpen`, Moments `FileText`, Vouchers `FileText`, Briefs `FileText`, Requests `FileText`
-  - Professor: Dashboard, My Students `Users`, Courses `BookOpen`, Pending Confirmations `Clock`, Confirmed Moments `CircleCheck`, Recommendation Requests `FileText`
+### AuroraBackground
+A fixed `-z-10` layer: the `.aurora` class in `globals.css` holding three `.aurora-blob` radial gradients colored by `--aurora-1..3`, drifting slowly, with a grain overlay. Motion stops under `prefers-reduced-motion`. Pages outside AppShell (landing, login) render it themselves inside a `relative isolate` container with a `data-role`.
 
-### NavItem
-`flex items-center gap-3 h-9 px-3 rounded-control text-sm text-fg-secondary hover:bg-accent-soft/60`. Active: `bg-accent-soft text-accent font-medium`. Icon 18px. Labels can wrap to two lines (e.g. "Recommendation Requests").
+### Sidebar (client)
+- A floating glass panel: `aside.sticky.top-0.h-screen.p-3` (244px wide, an 84px icon rail below `md`) wrapping `glass rounded-panel shadow-glass px-3 py-5`.
+- `<Logo />` at the top (switches to `markOnly` on the rail), the nav list, then Settings at the bottom above a `border-glass-border` divider.
+- Items come from `NAV[role]` in `lib/nav.ts`.
+
+### NavItem (client)
+`min-h-10 rounded-row px-3 py-2 text-sm`, with `ease-smooth` transitions.
+- Active: `bg-glass-strong shadow-glass font-semibold`, with the icon in `text-accent` and `strokeWidth 2`.
+- Inactive: `text-fg-secondary hover:bg-glass-subtle`. The icon scales to 110% on hover.
+- Labels are `sr-only` on the rail.
 
 ### TopBar
-`flex items-start justify-between mb-6`.
-- Left: page title + subtitle.
-- Right (`flex items-center gap-4`):
-  - Student: primary `Button` with `Plus` icon ("Log a Moment") and `Avatar`.
-  - Professor: `SearchInput` (`w-[300px]`, placeholder "Search students, courses, or moments..."), `NotificationBell`, and `Avatar`.
+`mb-7 flex justify-between`. The title block animates in with `animate-rise`. The `actions` container must **not** animate, because its children are glass.
+- Professor actions: `SearchInput shortcut` (360px), `NotificationBell`, `Avatar`.
+- Student actions: primary `Button` "Log a Moment" (`Plus`), `Avatar`.
 
-### AuthLayout
-Full-viewport `bg-page` split screen inside a rounded container.
-- Left column (`flex-1 p-12`): wordmark, hero headline, subtext, and an illustration anchored bottom-left. The illustration is line art in the accent color, with soft circular icon bubbles (document, grad cap / star, checkbox).
-- Right column: white panel `bg-surface rounded-panel p-10 w-[440px]`, vertically centered, holding the form.
-- Props: `role`, `headline`, `subtext`, `children`.
+### PlaceholderPage
+`<PlaceholderPage title subtitle />` is a TopBar plus a "Coming soon" EmptyState in an animated Card. Every sidebar route gets one until it's built.
+
+### AuthLayout (⬜ not built)
+Should follow the landing page (`app/page.tsx`): an aurora background, a glass form panel `glass rounded-panel shadow-glass p-10 w-[440px]`, and a large headline + subtext + `<Logo />` on the left. Inputs use `glass-strong rounded-control`.
 
 ---
 
 ## UI primitives
 
-### Button
-Height 40 (`h-10`), and `h-11` in auth forms. `px-4 rounded-control text-sm font-medium inline-flex items-center gap-2`. Icon 16px.
-- `primary`: `bg-accent text-accent-fg hover:bg-accent-hover`
-- `success`: `bg-success text-white hover:bg-success-hover`. Use it for **Confirm** on both roles. Compact size `h-8 px-3`.
-- `outline`: `bg-surface border border-border text-fg hover:bg-surface-hover`
-- `ghost`: `text-muted hover:bg-surface-hover`. Use it for the `MoreHorizontal` row menu, square `size-8`.
-- Full-width in auth forms (`w-full`).
-
-### Input / PasswordInput
-`h-11 w-full rounded-control border border-border bg-surface px-3 text-sm placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent`. Label above it: `text-sm font-medium text-fg mb-1.5`. PasswordInput adds an `Eye`/`EyeOff` toggle button inside on the right (`text-muted`).
-
-### GoogleButton
-`outline` Button, full width, `h-11`, with the multicolor Google "G" SVG (the only non-lucide icon allowed) and "Sign in with Google".
-
-### Divider
-A horizontal rule with centered "or": `flex items-center gap-3 text-xs text-subtle` with `h-px flex-1 bg-border` on each side.
+### Logo
+`<Logo size? markOnly? href? />` renders `public/brand/logo.png` through `next/image` (eager, corners clipped with `rounded-[22%]`) next to the wordmark. `href={null}` renders it without a link. This is the only place the logo file is imported.
 
 ### Card
-`bg-surface border border-border rounded-card shadow-card`.
+`glass rounded-card shadow-glass`. To animate it in, add `animate-rise` **to the Card itself**.
 
 ### SectionCard
-A Card with `p-5`. Header `flex items-center justify-between mb-4` holds the title and an optional action link ("View all" / "Add Course"). The body is a `flex flex-col gap-2` list of rows.
+`<SectionCard title action? style? />`: `glass rounded-card p-5 shadow-glass`, with a header row holding the title and an optional `<ViewAllLink />`. Body rows go in a `flex flex-col gap-2` (or `-mb-2` for ConfirmationRows).
+
+### ViewAllLink
+`<ViewAllLink href label? />` is a `rounded-full h-8 px-3 text-[13px] text-accent` pill with an `ArrowRight` that nudges right on hover, and `hover:bg-glass-strong`.
 
 ### StatCard
-A Card with `p-5 flex items-center gap-4`: an `IconTile` (size `lg`), then a stack of number, label, and sublabel. Dashboards always show **4** in a row.
+`<StatCard icon color value label sublabel className? style? />` is a Card with `p-5`, a vivid `IconTile` (lg), and a stacked number + label + sublabel. It lifts on hover (`-translate-y-0.5 shadow-glass-hover`). The number re-pops (`animate-pop`, keyed by value) whenever it changes. Dashboards show 4 in a row.
 
 ### IconTile
-A rounded square with an icon centered. `color: "blue" | "green" | "amber" | "purple"` maps to `bg-tile-{c}-soft text-tile-{c}`.
-- `md` (list rows): `size-9 rounded-control`, icon 18
-- `lg` (stat cards, course rows): `size-11 rounded-row`, icon 22
+`<IconTile icon color size? variant? />` with `color: blue | green | amber | purple`, and a `ring-1 ring-white/60 ring-inset` glass edge.
+- `soft` (default): `bg-tile-{c}-soft text-tile-{c}`. Use it for list rows and empty states.
+- `vivid`: `bg-linear-to-br from-tile-{c}/75 to-tile-{c}`, white glyph, and `shadow-[0_8px_20px_-8px_var(--tile-{c})]` glow. Use it for stat cards.
+- Sizes: `md` is `size-9 rounded-control` with an 18px icon; `lg` is `size-11 rounded-row` with a 22px icon.
 
-### StatusBadge
-`inline-flex h-6 items-center rounded-control px-2.5 text-xs font-medium`.
-- `confirmed`: `bg-success-soft text-success`, label "Confirmed"
-- `pending`: `bg-warning-soft text-warning`, label "Pending"
-- (future) `rejected`: `bg-danger-soft text-danger`
+### Button
+`<Button variant size />` or `buttonStyles({ variant, size })` for links. Every button gets `ease-smooth` transitions and `active:scale-[0.96]`.
+- `primary`: an accent gradient + inner highlight + accent glow, `hover:brightness-110`
+- `success`: the same in success green. Use it for **Confirm** on both roles, with `size="sm"`.
+- `outline`: `glass-strong shadow-glass`
+- `ghost`: `text-muted hover:bg-glass-strong`. Use it for icon buttons (`size="icon"`).
+- Sizes: `sm` h-8, `md` h-10, `lg` h-11 (`rounded-row`), `icon` size-8
 
 ### ListRow
-The base for all rows: `flex items-center gap-3 rounded-row border border-border px-3 py-2.5 hover:bg-surface-hover`. Slots are `leading` (IconTile), a title + meta stack (`flex-1 min-w-0`, truncate), and `trailing`.
+The base for all rows: `rounded-row border border-glass-border bg-glass-subtle px-3 py-2.5`. On hover it lifts (`-translate-y-px bg-glass-strong shadow-glass`). Slots are `leading`, `title`, `meta` (string or array of lines), and `trailing`. With `href`, the whole row becomes a Link.
 
-### Avatar / AvatarStack
-Avatar is a circle (`size-8` in TopBar, `size-6` in stacks) with an image or the initial on `bg-accent text-accent-fg text-sm font-semibold`. AvatarStack overlaps with `-space-x-2` and adds `ring-2 ring-surface`.
+### StatusBadge
+`rounded-full h-6 px-2.5 text-xs` pill with a leading dot and an inset white ring.
+- `confirmed`: `bg-success-soft text-success`
+- `pending`: `bg-warning-soft text-warning`
 
-### SearchInput
-Input `h-10` with a `Search` icon inside on the left (`pl-9`), and `bg-surface`.
+### Avatar
+A circle (`size-10` in TopBar, `size-6` small) with an accent gradient, a white initial, an accent glow, and a `ring-2 ring-white/80`. Pass `src` for a real photo.
+
+### AvatarStack
+`<AvatarStack people max? />` (same file as Avatar) overlaps small Avatars with `-space-x-2`. Anyone past `max` (default 3) collapses into a `+N` glass bubble. Used for the professors on a student's course.
+
+### SearchInput (client)
+A `glass-strong rounded-full h-10` input with a `Search` icon (`z-10`, turns accent on focus). With `shortcut`, it shows a `⌘K` hint and focuses on ⌘K / Ctrl+K. Only one per page.
 
 ### NotificationBell
-A ghost icon button with `Bell` at 20px. If there are unread items, it shows a `size-2 rounded-full bg-danger` dot at the top right.
+A `glass-strong rounded-full size-10` button. The bell tilts on hover. With `hasUnread`, it shows a red dot with a ping ring.
+
+### Menu (client)
+`<Menu label items />` is a ghost "…" trigger with a dropdown (`bg-surface/90 backdrop-blur-2xl rounded-row shadow-overlay animate-menu-in`, right-aligned). `items` are `{ label, icon?, href? | onSelect?, tone?: "danger" }`. It closes on outside click, Escape, or Tab; arrow keys move focus; focus returns to the trigger.
+
+### Toast (client)
+`<Toast message action? onDismiss duration? />` is a dark glass pill (`bg-fg/85 backdrop-blur-xl rounded-full`) at the bottom center that pops in with `animate-toast-in` and dismisses itself after 5s. Render it conditionally with a fresh `key` per message. Pair every reversible action with **Undo** instead of an "are you sure?" dialog.
+
+### EmptyState
+`<EmptyState icon color title description? action? />` is a centered soft tile plus text. Use it for "all caught up", "no search results", and placeholders.
 
 ---
 
 ## Domain rows
 
-### MomentRow (student "Recent Moments")
-ListRow with leading `IconTile` from `MOMENT_TYPES[type]`, title, meta `{courseCode} • {date}`, and trailing `StatusBadge`.
-
-### ConfirmationRow (professor "Pending Confirmations")
-ListRow with leading IconTile, title, and two meta lines: `{studentName} • {courseCode}` and `{date}`. The trailing slot has a `success` Button "Confirm" (compact) and a ghost `MoreHorizontal` menu.
+### ConfirmationRow (client, professor "Pending Confirmations")
+A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} • {courseCode}` and the date). The trailing slot has a `success` "Confirm" button (sm) and a `Menu` (View details, Decline).
+- Props: `item`, `onConfirm`, `onDecline`, `detailsHref`, `leaving`.
+- When `leaving`, the row slides right, fades, blurs, and collapses its height over `ROW_LEAVE_MS` (350ms, exported). The parent removes it after that.
+- The wrapper has `focus-within:z-10`, so an open menu stays above the rows below.
+- Rows carry their own `pb-2`, so the list uses `-mb-2` instead of `gap-2`.
 
 ### CourseRow (both "My Courses" / "Your Courses")
-ListRow with `py-3` and leading IconTile `lg`. The text stack is code (`font-semibold`), name (`text-xs text-fg-secondary`), and term (`text-xs text-muted`).
-- Student trailing: `{n} moments` (`text-xs text-muted`) above an AvatarStack, plus a `ChevronRight`.
-- Professor trailing: `{n} students` / `{n} moments` stacked (`text-xs text-muted`, right-aligned).
+`<CourseRow course index href? trailing? />` is a ListRow with `py-3` and a soft lg IconTile from `courseTile(index)`. The text stack is the code, the name (`text-fg-secondary`), and the term. The role-specific right side goes in `trailing`.
+- Professor trailing: student and moment counts, stacked and right-aligned.
+- Student trailing: `pluralize(n, "moment")` above an `AvatarStack` of the course's vouchers, then a `ChevronRight` (`text-subtle`).
+
+### MomentRow (student "Recent Moments")
+`<MomentRow moment href? />` is a ListRow with a soft IconTile from `MOMENT_TYPES[moment.type]`, the title, a meta line `{courseCode} • {formatDate(date)}`, and a trailing `StatusBadge`. `moment` is the `Moment` type in `lib/types.ts`.

@@ -38,12 +38,23 @@ The form order is: title, helper text, GoogleButton, Divider "or", Email, Passwo
 ```
 AppShell
 └─ main
-   ├─ TopBar                                   (title + subtitle | actions)
-   ├─ grid grid-cols-4 gap-4 mb-6              (4 × StatCard)
-   └─ grid grid-cols-2 gap-5                   (left SectionCard | right SectionCard)
+   ├─ TopBar                                                        (title + subtitle | actions)
+   ├─ grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6     (4 × StatCard)
+   └─ grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] items-start gap-5  (left SectionCard | right SectionCard)
 ```
 
-Responsive: stats go to `grid-cols-2` below `lg`, the two sections stack below `lg`, and the sidebar collapses to an icon rail below `md`.
+Responsive (as built on the professor dashboard; use the same classes on the student one):
+- Stat cards: 1 column on phones, 2 from `sm`, 4 from `xl`.
+- The two sections stack until `xl`. Below that, the sidebar leaves too little room for two columns.
+- The search box hides below `sm`.
+- The sidebar collapses to an icon rail below `md`.
+
+Entrance motion: TopBar text rises first, then the 4 stat cards and the 2 sections rise in order, each about 70ms after the last. Use the `rise(order)` helper in `ProfessorDashboard.tsx`, which spreads `className` + `style.animationDelay` onto the glass element itself.
+
+Interactions on the professor dashboard (reuse these patterns):
+- Confirm/Decline update the stat cards immediately, collapse the row, pull the next pending item up, and show an Undo toast.
+- The TopBar search filters both sections live (case-insensitive), with a search-specific EmptyState when nothing matches.
+- The pending count shows as a `warning` chip next to the section title, and the notification dot hides when nothing is pending.
 
 ### Student dashboard
 - Title: `Welcome back, {firstName}! 👋`. Subtitle: "Keep track of your courses, moments, and recommendation requests."
@@ -60,5 +71,5 @@ Responsive: stats go to `grid-cols-2` below `lg`, the two sections stack below `
 - Right: **Your Courses** (View all), CourseRows with student and moment counts.
 
 ## Empty / loading states
-- Loading: skeleton blocks shaped like the final rows (`bg-surface-hover animate-pulse rounded-row h-14`), not spinners.
+- Loading: skeleton blocks shaped like the final rows (`bg-glass-subtle border border-glass-border animate-pulse rounded-row h-14`), not spinners.
 - Empty section: a centered IconTile (`md`, the section's main color), a `text-sm font-medium` line, and a `text-xs text-muted` hint, plus a primary or link CTA when the user can act ("Log your first moment").

@@ -1,0 +1,268 @@
+/*
+ * Vouch design tokens. Canonical copy lives in
+ * .claude/skills/vouch-ui/references/tokens.css; keep the two in sync.
+ */
+
+@import "tailwindcss";
+
+/* Don't scan the skill docs for class names: their placeholder examples like
+   `var(--tile-{c})` turn into invalid CSS and break the dev server */
+@source not "../.claude";
+
+:root {
+  /* Neutrals (cool, slightly violet-tinted) */
+  --fg: #0f1222;
+  --fg-secondary: #3b3f58;
+  --muted: #6b6f86;
+  --subtle: #9a9db3;
+  --border: #e6e4f0;
+  --border-strong: #d4d2e3;
+  --surface: #ffffff;
+  --surface-hover: #f7f6fc;
+
+  /* Glass: translucent white over the aurora background */
+  --glass: rgb(255 255 255 / 0.56);
+  --glass-strong: rgb(255 255 255 / 0.8);
+  --glass-subtle: rgb(255 255 255 / 0.42);
+  --glass-border: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(24 20 64 / 0.06);
+
+  /* Semantic (do NOT change per role) */
+  --success: #22985e;
+  --success-soft: #dcf5e7;
+  --success-hover: #1c8451;
+  --success-fg: #ffffff;
+  --warning: #c27100;
+  --warning-soft: #fff0d6;
+  --danger: #e5484d;
+  --danger-soft: #fdecec;
+
+  /* Icon tiles (moment types, stat cards, courses) */
+  --tile-blue: #3b7bf6;
+  --tile-blue-soft: #e5eeff;
+  --tile-green: #22a06b;
+  --tile-green-soft: #dff6ea;
+  --tile-amber: #f08c1a;
+  --tile-amber-soft: #fff0dc;
+  --tile-purple: #7c5cf5;
+  --tile-purple-soft: #eee9ff;
+}
+
+/* Role accent. Student is also the default, and is an explicit selector too, so a
+   student element nested inside a professor area still turns green. */
+:root,
+[data-role="student"] {
+  --accent: #23935f;
+  --accent-hover: #1c7d50;
+  --accent-soft: #dcf3e7;
+  --accent-fg: #ffffff;
+  --page-bg: #eef5f2;
+  --aurora-1: #a7f0cc;
+  --aurora-2: #a9dcff;
+  --aurora-3: #d9f5b0;
+}
+
+[data-role="professor"] {
+  --accent: #6547e5;
+  --accent-hover: #5536d1;
+  --accent-soft: #ebe6ff;
+  --accent-fg: #ffffff;
+  --page-bg: #f1effa;
+  --aurora-1: #c3b3ff;
+  --aurora-2: #a8cfff;
+  --aurora-3: #f6c2e9;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-page: var(--page-bg);
+
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-subtle: var(--glass-subtle);
+  --color-glass-border: var(--glass-border);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-hover: var(--success-hover);
+  --color-success-fg: var(--success-fg);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-blue-soft: var(--tile-blue-soft);
+  --color-tile-green: var(--tile-green);
+  --color-tile-green-soft: var(--tile-green-soft);
+  --color-tile-amber: var(--tile-amber);
+  --color-tile-amber-soft: var(--tile-amber-soft);
+  --color-tile-purple: var(--tile-purple);
+  --color-tile-purple-soft: var(--tile-purple-soft);
+
+  /* Radius scale: controls 10, list rows 14, cards 20, big panels (sidebar, auth) 24 */
+  --radius-control: 10px;
+  --radius-row: 14px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+
+  /* glass: resting glass surfaces. glass-hover: lifted on hover. overlay: menus and toasts */
+  --shadow-glass:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.85), 0 0 0 1px var(--glass-edge),
+    0 12px 32px -16px rgb(30 24 80 / 0.22);
+  --shadow-glass-hover:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.9), 0 0 0 1px var(--glass-edge),
+    0 18px 40px -16px rgb(30 24 80 / 0.3);
+  --shadow-overlay:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.6), 0 0 0 1px var(--glass-edge),
+    0 24px 48px -12px rgb(30 24 80 / 0.28);
+
+  /* One easing curve for everything, so motion feels consistent */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 700ms var(--ease-smooth) both;
+  --animate-pop: pop 400ms var(--ease-smooth);
+  --animate-toast-in: toast-in 400ms var(--ease-smooth);
+  --animate-menu-in: menu-in 180ms var(--ease-smooth);
+}
+
+/* Frosted glass surface. Pair with a shadow-glass class and a rounded-* class. */
+@utility glass {
+  background-color: var(--glass);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* Denser glass for things that float over content (menus, search, top bar controls) */
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(32px) saturate(200%);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+    filter: blur(6px);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+    filter: blur(4px);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* Aurora background: soft blobs of the role's colors drifting behind the glass */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--page-bg);
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0.75;
+  will-change: transform;
+  animation: drift 28s var(--ease-smooth) infinite alternate;
+}
+
+.aurora-blob:nth-child(1) {
+  top: -25vw;
+  left: -15vw;
+  width: 65vw;
+  height: 65vw;
+  background: radial-gradient(circle, var(--aurora-1) 0%, transparent 65%);
+}
+
+.aurora-blob:nth-child(2) {
+  top: -15vw;
+  right: -20vw;
+  width: 55vw;
+  height: 55vw;
+  background: radial-gradient(circle, var(--aurora-2) 0%, transparent 65%);
+  animation-duration: 34s;
+  animation-delay: -10s;
+}
+
+.aurora-blob:nth-child(3) {
+  bottom: -30vw;
+  left: 20vw;
+  width: 60vw;
+  height: 60vw;
+  background: radial-gradient(circle, var(--aurora-3) 0%, transparent 65%);
+  animation-duration: 40s;
+  animation-delay: -20s;
+}
+
+/* Fine film grain so the gradients don't band */
+.aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes drift {
+  50% {
+    transform: translate3d(4vw, 3vh, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-3vw, 6vh, 0) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob {
+    animation: none;
+  }
+}
+
+body {
+  background: var(--page-bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
