@@ -34,3 +34,29 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
     </span>
   );
 }
+
+type AvatarStackProps = {
+  people: { name: string; src?: string }[];
+  /** Show at most this many; the rest collapse into a "+N" bubble */
+  max?: number;
+  className?: string;
+};
+
+/** Small overlapping avatars, e.g. the professors on a course */
+export function AvatarStack({ people, max = 3, className }: AvatarStackProps) {
+  const shown = people.slice(0, max);
+  const extra = people.length - shown.length;
+
+  return (
+    <div className={cn("flex -space-x-2", className)}>
+      {shown.map((p) => (
+        <Avatar key={p.name} name={p.name} src={p.src} size="sm" />
+      ))}
+      {extra > 0 && (
+        <span className="inline-flex size-6 items-center justify-center rounded-full bg-glass-strong text-[10px] font-semibold text-fg-secondary ring-2 ring-white/80">
+          +{extra}
+        </span>
+      )}
+    </div>
+  );
+}

@@ -95,6 +95,9 @@ The base for all rows: `rounded-row border border-glass-border bg-glass-subtle p
 ### Avatar
 A circle (`size-10` in TopBar, `size-6` small) with an accent gradient, a white initial, an accent glow, and a `ring-2 ring-white/80`. Pass `src` for a real photo.
 
+### AvatarStack
+`<AvatarStack people max? />` (same file as Avatar) overlaps small Avatars with `-space-x-2`. Anyone past `max` (default 3) collapses into a `+N` glass bubble. Used for the professors on a student's course.
+
 ### SearchInput (client)
 A `glass-strong rounded-full h-10` input with a `Search` icon (`z-10`, turns accent on focus). With `shortcut`, it shows a `⌘K` hint and focuses on ⌘K / Ctrl+K. Only one per page.
 
@@ -123,3 +126,8 @@ A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} �
 
 ### CourseRow (both "My Courses" / "Your Courses")
 `<CourseRow course index href? trailing? />` is a ListRow with `py-3` and a soft lg IconTile from `courseTile(index)`. The text stack is the code, the name (`text-fg-secondary`), and the term. The role-specific right side goes in `trailing`.
+- Professor trailing: student and moment counts, stacked and right-aligned.
+- Student trailing: `pluralize(n, "moment")` above an `AvatarStack` of the course's vouchers, then a `ChevronRight` (`text-subtle`).
+
+### MomentRow (student "Recent Moments")
+`<MomentRow moment href? />` is a ListRow with a soft IconTile from `MOMENT_TYPES[moment.type]`, the title, a meta line `{courseCode} • {formatDate(date)}`, and a trailing `StatusBadge`. `moment` is the `Moment` type in `lib/types.ts`.
