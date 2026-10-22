@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vouch</title>
+  <!-- Google Identity Services library -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f5f5f7; }
+    .card { background: #fff; padding: 2rem 2.5rem; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.1); text-align: center; min-width: 280px; }
+    .hidden { display: none; }
+    img.avatar { width: 72px; height: 72px; border-radius: 50%; }
+    button { margin-top: 1rem; padding: .5rem 1rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- Signed-out view -->
+    <div id="signed-out">
+      <h2>Sign in</h2>
+      <div id="google-button"></div>
+    </div>
+
+    <!-- Signed-in view -->
+    <div id="signed-in" class="hidden">
+      <img id="avatar" class="avatar" alt="Profile picture" />
+      <h2 id="name"></h2>
+      <p id="email"></p>
+      <button id="sign-out">Sign out</button>
+    </div>
+  </div>
+
+  <script>
+    const CLIENT_ID = "578763247810-9a1l4rnq1ger78rvio3jnnso5u6f1vie.apps.googleusercontent.com";
+
+    // Decode the JWT payload 
+    function parseJwt(token) {
+      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(
+        atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+      );
+      return JSON.parse(json);
+    }
+
+    function showUser(user) {
+      document.getElementById("signed-out").classList.add("hidden");
+      document.getElementById("signed-in").classList.remove("hidden");
+      document.getElementById("avatar").src = user.picture;
+      document.getElementById("name").textContent = user.name;
+      document.getElementById("email").textContent = user.email;
+    }
+
+    function showSignedOut() {
+      document.getElementById("signed-in").classList.add("hidden");
+      document.getElementById("signed-out").classList.remove("hidden");
+    }
+
+    // Called by Google after a successful sign-in
+    async function handleCredentialResponse(response) {
+      const idToken = response.credential; // the signed JWT
+      showUser(parseJwt(idToken));
+
+      try {
+        const res = await fetch("/auth/google", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential: idToken }),
+        });
+        if (!res.ok) console.warn("Backend rejected the token");
+      } catch (err) {
+        console.warn("No backend reachable yet:", err.message);
+      }
+    }
+
+    window.onload = () => {
+      google.accounts.id.initialize({
+        client_id: CLIENT_ID,
+        callback: handleCredentialResponse,
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById("google-button"),
+        { theme: "outline", size: "large" }
+      );
+
+      // Optional: One Tap prompt
+      // google.accounts.id.prompt();
+
+      document.getElementById("sign-out").addEventListener("click", () => {
+        google.accounts.id.disableAutoSelect();
+        showSignedOut();
+        // Also tell your backend to clear the session, e.g. fetch("/auth/logout", { method: "POST" });
+      });
+    };
+  </script>
+</body>
+</html>
