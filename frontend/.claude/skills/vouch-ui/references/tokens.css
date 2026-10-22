@@ -15,6 +15,10 @@
 
 @import "tailwindcss";
 
+/* Don't scan the skill docs for class names: their placeholder examples like
+   `var(--tile-{c})` turn into invalid CSS and break the dev server */
+@source not "../.claude";
+
 :root {
   /* Neutrals (cool, slightly violet-tinted) */
   --fg: #0f1222;
