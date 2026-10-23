@@ -1,8 +1,8 @@
 """Quick check that the backend can reach Supabase.
 
 Usage (from backend/):
-    python test_supabase_connection.py            # checks the API is reachable and the key is valid
-    python test_supabase_connection.py <table>    # also reads one row from <table>
+    python scripts/check_supabase_connection.py            # checks the API is reachable and the key is valid
+    python scripts/check_supabase_connection.py <table>    # also reads one row from <table>
 
 Reads SUPABASE_URL and SUPABASE_KEY from backend/.env (or the environment).
 """
