@@ -23,12 +23,15 @@ SUPABASE_KEY=...
 UNIVERSITY_EMAIL_DOMAIN=umass.edu
 ```
 
+`SUPABASE_KEY` must be the secret key (`sb_secret_...`). It bypasses row level security, so every query in `routes/` filters by the signed-in user's id.
+
 Run `python scripts/check_supabase_connection.py` to check that the keys work.
 
 ## How it works
 
 ```
 main.py        creates the app, sets CORS, registers routers, starts the server on :8000
+db.py          the shared Supabase client; routers get it with Depends(get_db)
 routes/        one file per feature; each file is a router with its own endpoints
 tests/         pytest tests (test_*.py) plus manual browser test pages
 docs/          one .md per routes file, for the frontend-backend integration team
