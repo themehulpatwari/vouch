@@ -2,20 +2,24 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes import example
+from routes import example, auth  # Added auth router
 
 app = FastAPI()
 
 # Allow the Next.js dev server to call this API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[
+    "http://localhost:3000",
+    "http://localhost:3001",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register every router here
+# Register every router
 app.include_router(example.router)
+app.include_router(auth.router)  # Added authentication routes
 
 
 @app.get("/")
