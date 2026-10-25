@@ -37,6 +37,12 @@ scripts/       one-off dev scripts you run by hand (e.g. the Supabase connection
 
 A request to `/api/example/ping` goes to `main.py`, which hands it to the router in `routes/example.py`.
 
+## Database schema
+
+The tables, RLS policies, and auth functions live in the Supabase project. `supabase/migrations/` keeps a copy in git: `20261025000000_initial_schema.sql` is the schema as of 2026-10-25. When you change the schema in Supabase, add a new `<timestamp>_<what>.sql` file with the same change so the repo stays in sync.
+
+The tables are closed to the browser: there are no RLS policies, and `anon`/`authenticated` have no table access. Only the secret key (`SUPABASE_SECRET_KEY`) can read or write them, so every endpoint that touches a table must use it and check permissions itself (for example, that the signed-in user owns the moment, or is the professor asked to confirm it). Never send the secret key to the frontend.
+
 ## Add an endpoint
 
 1. Copy `routes/example.py` to `routes/<feature>.py` and set `prefix="/api/<feature>"`.
