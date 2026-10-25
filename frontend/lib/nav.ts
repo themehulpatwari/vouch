@@ -4,6 +4,7 @@ import {
   Clock,
   FileText,
   House,
+  LogOut,
   type LucideIcon,
   Settings,
   Users,
@@ -13,7 +14,7 @@ import type { Role } from "@/lib/types";
 
 export type NavEntry = { label: string; href: string; icon: LucideIcon };
 
-type RoleNav = { items: NavEntry[]; settings: NavEntry };
+type RoleNav = { items: NavEntry[]; settings: NavEntry; signOut: NavEntry };
 
 export const NAV: Record<Role, RoleNav> = {
   student: {
@@ -26,6 +27,7 @@ export const NAV: Record<Role, RoleNav> = {
       { label: "Requests", href: "/student/requests", icon: FileText },
     ],
     settings: { label: "Settings", href: "/student/settings", icon: Settings },
+    signOut: { label: "Sign out", href: "/student/logout", icon: LogOut },
   },
   professor: {
     items: [
@@ -37,5 +39,6 @@ export const NAV: Record<Role, RoleNav> = {
       { label: "Recommendation Requests", href: "/professor/requests", icon: FileText },
     ],
     settings: { label: "Settings", href: "/professor/settings", icon: Settings },
+    signOut: { label: "Sign out", href: "/professor/logout", icon: LogOut },
   },
 };

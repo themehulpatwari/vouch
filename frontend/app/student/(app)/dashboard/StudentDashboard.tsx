@@ -1,6 +1,9 @@
+"use client";
+
 import { BookOpen, ChevronRight, CircleCheck, Clock, FileText, Plus } from "lucide-react";
 import Link from "next/link";
 
+import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CourseRow } from "@/components/domain/CourseRow";
 import { MomentRow } from "@/components/domain/MomentRow";
 import { TopBar } from "@/components/layout/TopBar";
@@ -11,7 +14,8 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatCard } from "@/components/ui/StatCard";
 import { ViewAllLink } from "@/components/ui/ViewAllLink";
 import { pluralize } from "@/lib/format";
-import type { Moment, StudentCourse } from "@/lib/types";
+import { useMomentsFor } from "@/lib/data/moments";
+import type { StudentCourse } from "@/lib/types";
 
 const VISIBLE_MOMENTS = 4;
 
@@ -23,17 +27,20 @@ function rise(order: number) {
   };
 }
 
-type StudentDashboardProps = {
-  firstName: string;
-  fullName: string;
-  stats: { moments: number; pending: number; confirmed: number };
-  moments: Moment[];
-  courses: StudentCourse[];
-};
+// No course data until the backend has it, so the courses card shows its empty state
+const courses: StudentCourse[] = [];
 
-// No interactive state yet, so this stays a server component.
-// Add "use client" here once moments can be logged or filtered in place.
-export function StudentDashboard({ firstName, fullName, stats, moments, courses }: StudentDashboardProps) {
+// Client component so it can read the signed-in user and their moments
+export function StudentDashboard() {
+  const user = useCurrentUser();
+  const firstName = user.name.split(" ")[0];
+  const moments = useMomentsFor(user.email, "student");
+  const stats = {
+    moments: moments.length,
+    pending: moments.filter((m) => m.status === "pending").length,
+    confirmed: moments.filter((m) => m.status === "confirmed").length,
+  };
+
   return (
     <>
       <TopBar
@@ -49,12 +56,11 @@ export function StudentDashboard({ firstName, fullName, stats, moments, courses 
         subtitle="Keep track of your courses, moments, and recommendation requests."
         actions={
           <>
-            {/* TODO: open the log-a-moment flow once it exists */}
-            <Link href="/student/moments" className={buttonStyles()}>
+            <Link href="/student/moments/new" className={buttonStyles()}>
               <Plus strokeWidth={2} aria-hidden />
               Log a Moment
             </Link>
-            <Avatar name={fullName} />
+            <Avatar name={user.name} src={user.avatarUrl} />
           </>
         }
       />
@@ -113,7 +119,7 @@ export function StudentDashboard({ firstName, fullName, stats, moments, courses 
               title="No moments yet"
               description="Log what you do in class, office hours, or projects so a professor can confirm it."
               action={
-                <Link href="/student/moments" className={buttonStyles({ size: "sm" })}>
+                <Link href="/student/moments/new" className={buttonStyles({ size: "sm" })}>
                   <Plus strokeWidth={2} aria-hidden />
                   Log your first moment
                 </Link>

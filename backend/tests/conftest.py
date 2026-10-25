@@ -1,5 +1,12 @@
+import os
 import sys
 from pathlib import Path
 
 # Make backend/ importable so tests can do `from main import app`
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+# routes/auth.py reads these at import time. Set them before load_dotenv runs (it never
+# overrides), so tests use these fake values instead of the real keys in backend/.env
+os.environ["SUPABASE_URL"] = "https://test.supabase.co"
+os.environ["SUPABASE_KEY"] = "test-key"
+os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "umass.edu"

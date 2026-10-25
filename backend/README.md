@@ -15,11 +15,12 @@ python main.py
 
 The server runs at http://localhost:8000 and restarts when you save a file. Interactive API docs are at http://localhost:8000/docs.
 
-Supabase keys go in `backend/.env` (never commit it):
+Supabase keys go in `backend/.env` (never commit it). Copy `backend/.env.example`:
 
 ```
 SUPABASE_URL=...
 SUPABASE_KEY=...
+UNIVERSITY_EMAIL_DOMAIN=umass.edu
 ```
 
 Run `python scripts/check_supabase_connection.py` to check that the keys work.

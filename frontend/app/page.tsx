@@ -5,20 +5,20 @@ import { AuroraBackground } from "@/components/layout/AuroraBackground";
 import { Logo } from "@/components/ui/Logo";
 import type { Role } from "@/lib/types";
 
-// Temporary entry point until the login pages exist
+// Entry point: each role has its own login page
 const ROLES: { role: Role; title: string; description: string; href: string; icon: typeof UserRound }[] = [
   {
     role: "student",
     title: "I'm a student",
     description: "Log moments and request recommendation letters.",
-    href: "/student/dashboard",
+    href: "/student/login",
     icon: GraduationCap,
   },
   {
     role: "professor",
     title: "I'm a professor",
     description: "Review and confirm student contributions.",
-    href: "/professor/dashboard",
+    href: "/professor/login",
     icon: UserRound,
   },
 ];

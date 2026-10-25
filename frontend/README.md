@@ -10,7 +10,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and pick a role.
+Copy `.env.example` to `.env.local` and fill in the Supabase keys first, and start the backend (`backend/README.md`). Pages under `(app)` need a signed-in user.
+
+Open http://localhost:3000, pick a role, and sign in with Google.
 - Professor dashboard: http://localhost:3000/professor/dashboard
 - Student dashboard: http://localhost:3000/student/dashboard (in progress)
 
@@ -21,10 +23,13 @@ app/
   professor/(app)/      professor pages (sidebar layout)
   student/(app)/        student pages (sidebar layout)
 components/
-  layout/               AppShell, Sidebar, TopBar, ...
+  auth/                 AuthGate (+ useCurrentUser), SignInForm, SignOutPanel, ResetPasswordForm
+  layout/               AppShell, AuthLayout, Sidebar, TopBar, ...
   ui/                   Logo, Button, Card, StatCard, Menu, Toast, ...
   domain/               ConfirmationRow, CourseRow, ...
-lib/                    types, nav config, moment types, formatting, mock data
+lib/                    types, nav config, moment types, formatting,
+                        api.ts (backend client), auth.ts (sign-in/out), supabase.ts,
+                        data/moments.ts (moments store, in the browser until the backend has endpoints)
 public/brand/logo.png   app logo (use <Logo /> from components/ui/Logo.tsx)
 ```
 

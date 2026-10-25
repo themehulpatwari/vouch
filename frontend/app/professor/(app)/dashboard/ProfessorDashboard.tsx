@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, CircleCheckBig, Clock, FileText, SearchX, Users } from "lucide-react";
+import { BookOpen, Check, CircleCheckBig, Clock, FileText, SearchX, Users } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { useCurrentUser } from "@/components/auth/AuthGate";
 import { ConfirmationRow, ROW_LEAVE_MS } from "@/components/domain/ConfirmationRow";
 import { CourseRow } from "@/components/domain/CourseRow";
 import { TopBar } from "@/components/layout/TopBar";
@@ -14,6 +15,7 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatCard } from "@/components/ui/StatCard";
 import { Toast } from "@/components/ui/Toast";
 import { ViewAllLink } from "@/components/ui/ViewAllLink";
+import { setMomentStatus, useMomentsFor } from "@/lib/data/moments";
 import type { Course, PendingConfirmation } from "@/lib/types";
 
 const VISIBLE_PENDING = 4;
@@ -26,31 +28,29 @@ function rise(order: number) {
   };
 }
 
-type ProfessorDashboardProps = {
-  professorName: string;
-  stats: { students: number; confirmed: number; requests: number };
-  pending: PendingConfirmation[];
-  courses: Course[];
-};
+// No course or letter-request data until the backend has it, so those show empty / zero
+const courses: Course[] = [];
+const letterRequests = 0;
 
 type ToastState = { id: number; message: string; undo: () => void };
 
-export function ProfessorDashboard({
-  professorName,
-  stats,
-  pending: initialPending,
-  courses,
-}: ProfessorDashboardProps) {
-  const [pending, setPending] = useState(initialPending);
-  const [confirmedCount, setConfirmedCount] = useState(stats.confirmed);
+export function ProfessorDashboard() {
+  const user = useCurrentUser();
+  const lastName = user.name.split(" ").at(-1);
+  // Vouch requests sent to this professor
+  const mine = useMomentsFor(user.email, "professor");
+  const confirmedCount = mine.filter((m) => m.status === "confirmed").length;
+  const studentCount = new Set(mine.map((m) => m.studentEmail)).size;
+  // Pending is copied once, because the list animates rows out before removing them
+  const [pending, setPending] = useState<PendingConfirmation[]>(() => mine.filter((m) => m.status === "pending"));
   const [leavingIds, setLeavingIds] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState<ToastState | null>(null);
   const removalTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  // TODO: call the backend here once the confirm/decline endpoints exist
   function resolve(item: PendingConfirmation, action: "confirm" | "decline") {
     const index = pending.findIndex((p) => p.id === item.id);
+    setMomentStatus(item.id, action === "confirm" ? "confirmed" : "declined");
 
     setLeavingIds((ids) => [...ids, item.id]);
     removalTimers.current.set(
@@ -61,7 +61,6 @@ export function ProfessorDashboard({
         setLeavingIds((ids) => ids.filter((id) => id !== item.id));
       }, ROW_LEAVE_MS),
     );
-    if (action === "confirm") setConfirmedCount((c) => c + 1);
 
     setToast({
       id: Date.now(),
@@ -70,6 +69,7 @@ export function ProfessorDashboard({
           ? `Confirmed ${item.studentName}'s “${item.title}”`
           : `Declined ${item.studentName}'s “${item.title}”`,
       undo: () => {
+        setMomentStatus(item.id, "pending");
         // Undo can land before the collapse finishes, so stop the pending removal
         clearTimeout(removalTimers.current.get(item.id));
         removalTimers.current.delete(item.id);
@@ -78,7 +78,6 @@ export function ProfessorDashboard({
           return [...rest.slice(0, index), item, ...rest.slice(index)];
         });
         setLeavingIds((ids) => ids.filter((id) => id !== item.id));
-        if (action === "confirm") setConfirmedCount((c) => c - 1);
         setToast(null);
       },
     });
@@ -99,7 +98,7 @@ export function ProfessorDashboard({
           <>
             Welcome,{" "}
             <span className="bg-linear-to-r from-accent to-tile-blue bg-clip-text text-transparent">
-              Prof. {professorName}
+              Prof. {lastName}
             </span>
           </>
         }
@@ -115,7 +114,7 @@ export function ProfessorDashboard({
               className="hidden w-[360px] sm:block"
             />
             <NotificationBell hasUnread={pendingCount > 0} />
-            <Avatar name={professorName} />
+            <Avatar name={user.name} src={user.avatarUrl} />
           </>
         }
       />
@@ -125,7 +124,7 @@ export function ProfessorDashboard({
           {...rise(0)}
           icon={Users}
           color="blue"
-          value={stats.students}
+          value={studentCount}
           label="Students"
           sublabel="This semester"
         />
@@ -149,7 +148,7 @@ export function ProfessorDashboard({
           {...rise(3)}
           icon={FileText}
           color="purple"
-          value={stats.requests}
+          value={letterRequests}
           label="Requests"
           sublabel="For recommendation letters"
         />
@@ -232,12 +231,19 @@ export function ProfessorDashboard({
                 />
               ))}
             </div>
-          ) : (
+          ) : q ? (
             <EmptyState
               icon={SearchX}
               color="purple"
               title="No courses match your search"
               description={`Nothing for “${query.trim()}”.`}
+            />
+          ) : (
+            <EmptyState
+              icon={BookOpen}
+              color="green"
+              title="No courses yet"
+              description="Your courses will show up here."
             />
           )}
         </SectionCard>
