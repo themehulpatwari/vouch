@@ -7,7 +7,7 @@ import type { Role } from "@/lib/types";
 
 // Client component because the nav icons are components, which can't be passed from the server
 export function Sidebar({ role }: { role: Role }) {
-  const { items, settings } = NAV[role];
+  const { items, settings, signOut } = NAV[role];
 
   return (
     <aside className="sticky top-0 h-screen w-[84px] shrink-0 p-3 md:w-[244px]">
@@ -25,6 +25,8 @@ export function Sidebar({ role }: { role: Role }) {
 
         <div className="mt-auto border-t border-glass-border pt-3">
           <NavItem {...settings} />
+          {/* The logout page does the signing out */}
+          <NavItem {...signOut} />
         </div>
       </div>
     </aside>

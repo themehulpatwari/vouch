@@ -1,0 +1,48 @@
+// Client for the FastAPI backend (backend/). Each endpoint's request/response is in backend/docs/.
+
+import { getAccessToken } from "@/lib/supabase";
+import type { CurrentUser } from "@/lib/types";
+
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** fetch() against the backend, with the signed-in user's token. Throws ApiError on a non-2xx. */
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const token = await getAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  } catch {
+    // Network failure or CORS rejection: the server never answered
+    throw new ApiError(0, "Can't reach the Vouch server.");
+  }
+
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    // FastAPI puts the reason in `detail`
+    throw new ApiError(res.status, typeof body?.detail === "string" ? body.detail : res.statusText);
+  }
+  return body as T;
+}
+
+type MeResponse = {
+  user: { id: string; email: string; name: string; avatar_url: string | null };
+};
+
+/** GET /auth/me: the signed-in university user */
+export async function getMe(): Promise<CurrentUser> {
+  const { user } = await apiFetch<MeResponse>("/auth/me");
+  return { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatar_url ?? undefined };
+}

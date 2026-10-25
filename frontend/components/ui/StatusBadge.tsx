@@ -4,6 +4,7 @@ import type { MomentStatus } from "@/lib/types";
 const STATUS: Record<MomentStatus, { label: string; className: string; dot: string }> = {
   confirmed: { label: "Confirmed", className: "bg-success-soft text-success", dot: "bg-success" },
   pending: { label: "Pending", className: "bg-warning-soft text-warning", dot: "bg-warning" },
+  declined: { label: "Declined", className: "bg-danger-soft text-danger", dot: "bg-danger" },
 };
 
 export function StatusBadge({ status, className }: { status: MomentStatus; className?: string }) {

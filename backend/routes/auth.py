@@ -54,9 +54,15 @@ async def get_current_user(
             detail="A university email address is required",
         )
 
+    # Google puts the profile in user_metadata; fall back to the email's local part
+    metadata = user.get("user_metadata") or {}
+    name = metadata.get("full_name") or metadata.get("name") or email.partition("@")[0]
+
     return {
         "id": user["id"],
         "email": email,
+        "name": name,
+        "avatar_url": metadata.get("avatar_url") or metadata.get("picture"),
     }
 
 
