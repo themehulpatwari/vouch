@@ -31,6 +31,7 @@ lib/                    types, nav config, moment types, formatting,
                         api.ts (backend client), auth.ts (sign-in/out), supabase.ts,
                         data/moments.ts (moments store, in the browser until the backend has endpoints)
 public/brand/logo.png   app logo (use <Logo /> from components/ui/Logo.tsx)
+tests/                  Vitest + React Testing Library tests (npm test)
 ```
 
 Design rules (colors, components, layouts) are in the `vouch-ui` Claude skill at `.claude/skills/vouch-ui/`. Read `SKILL.md` there before building UI.
@@ -40,5 +41,6 @@ Design rules (colors, components, layouts) are in the `vouch-ui` Claude skill at
 ```bash
 npm run lint
 npx tsc --noEmit
+npm test
 npm run build
 ```

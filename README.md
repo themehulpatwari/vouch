@@ -10,7 +10,7 @@ Needs Node 22+ and Python 3.
 npm install      # once: installs the tool that runs both servers
 npm run setup    # once: Python venv + packages, frontend packages, env files
 npm run dev      # backend on http://127.0.0.1:8000 + frontend on http://localhost:3000
-npm test         # backend tests
+npm test         # backend (pytest) + frontend (Vitest) tests
 ```
 
 `npm run dev` shows both servers' output, tagged `[api]` and `[web]`. Ctrl+C stops both. If port 3000 is taken, Next picks 3001 (the backend allows both).
