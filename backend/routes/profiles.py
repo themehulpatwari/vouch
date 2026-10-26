@@ -25,7 +25,10 @@ def get_current_profile(
     user: dict = Depends(get_current_user),
     db: Client = Depends(get_db),
 ) -> dict:
-    """Return the signed-in user's profile row, creating it on their first request.
+    """Return the signed-in user's profile row, creating it if it is missing.
+
+    The database creates a profile when someone signs up (handle_new_user trigger).
+    This covers accounts made before that trigger existed.
 
     The profile id is the Supabase user id, so the same Google account always
     gets the same profile, and the same data, after logging out and back in.
@@ -40,7 +43,7 @@ def get_current_profile(
         {
             "id": user["id"],
             "email": user["email"],
-            "full_name": user.get("full_name"),
+            "full_name": user.get("name"),
             "avatar_url": user.get("avatar_url"),
         },
         on_conflict="id",
