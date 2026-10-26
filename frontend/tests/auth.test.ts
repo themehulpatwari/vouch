@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { ApiError, getMe } from "@/lib/api";
+import { checkSession, signInWithGoogle } from "@/lib/auth";
+import { getSupabase } from "@/lib/supabase";
+
+vi.mock("@/lib/supabase", () => ({ getSupabase: vi.fn(), UNIVERSITY_EMAIL_DOMAIN: "umass.edu" }));
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  getMe: vi.fn(),
+}));
+
+const auth = {
+  getSession: vi.fn(),
+  signInWithOAuth: vi.fn(),
+  signOut: vi.fn(),
+};
+vi.mocked(getSupabase).mockReturnValue({ auth } as never);
+
+describe("checkSession", () => {
+  it("returns signed-out when there is no session", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+
+    expect(await checkSession()).toEqual({ status: "signed-out" });
+  });
+
+  it("returns the user when the backend accepts the session", async () => {
+    const user = { id: "1", email: "dat@umass.edu", name: "Dat Nguyen" };
+    auth.getSession.mockResolvedValue({ data: { session: {} } });
+    vi.mocked(getMe).mockResolvedValue(user);
+
+    expect(await checkSession()).toEqual({ status: "ready", user });
+  });
+
+  it("signs out when the backend rejects the token", async () => {
+    auth.getSession.mockResolvedValue({ data: { session: {} } });
+    auth.signOut.mockResolvedValue({ error: null });
+    vi.mocked(getMe).mockRejectedValue(new ApiError(401, "Invalid or expired access token"));
+
+    expect(await checkSession()).toEqual({ status: "signed-out" });
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+});
+
+describe("signInWithGoogle", () => {
+  it("redirects back to the dashboard for the role", async () => {
+    auth.signInWithOAuth.mockResolvedValue({ error: null });
+
+    await signInWithGoogle("professor");
+
+    const options = auth.signInWithOAuth.mock.calls[0][0];
+    expect(options.provider).toBe("google");
+    expect(options.options.redirectTo).toBe(window.location.origin + "/professor/dashboard");
+  });
+});
