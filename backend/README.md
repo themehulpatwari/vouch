@@ -21,9 +21,10 @@ Supabase keys go in `backend/.env` (never commit it). Copy `backend/.env.example
 SUPABASE_URL=...
 SUPABASE_KEY=...
 UNIVERSITY_EMAIL_DOMAIN=umass.edu
+SUPABASE_SECRET_KEY=...
 ```
 
-`SUPABASE_KEY` must be the secret key (`sb_secret_...`). It bypasses row level security, so every query in `routes/` filters by the signed-in user's id.
+`SUPABASE_KEY` is the publishable key; `routes/auth.py` uses it to check sign-ins. `SUPABASE_SECRET_KEY` (`sb_secret_...`) is what `db.py` uses to read and write tables. It bypasses row level security, so every query in `routes/` filters by the signed-in user's id. Never send it to the frontend.
 
 Run `python scripts/check_supabase_connection.py` to check that the keys work.
 

@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # overrides), so tests use these fake values instead of the real keys in backend/.env
 os.environ["SUPABASE_URL"] = "https://test.supabase.co"
 os.environ["SUPABASE_KEY"] = "test-key"
+os.environ["SUPABASE_SECRET_KEY"] = "test-secret-key"
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "umass.edu"
 
 from main import app
