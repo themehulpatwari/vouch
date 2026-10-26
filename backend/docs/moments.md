@@ -8,6 +8,7 @@ Moments are stored per profile, so they're still there after signing out and bac
 | --- | --- |
 | `useMomentsFor(email, as)` | `GET /api/moments?as=student\|professor` |
 | `createVouchRequest(student, input)` | `POST /api/moments` |
+| `setMomentStatus(id, status)` | `PATCH /api/moments/{id}/status` |
 
 Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types.ts`:
 
@@ -70,3 +71,21 @@ Errors:
 - 400 `<email> isn't a professor on Vouch yet.` (no account, or the account isn't a professor)
 - 401 if the token is missing or invalid
 - 422 if a field is missing, blank, too long, or `type`/`date` is invalid
+
+## PATCH /api/moments/{id}/status
+
+The professor asked to confirm a moment confirms or declines it. The dashboard's Undo sends `pending` to put it back.
+
+Request:
+```json
+{ "status": "confirmed" }
+```
+
+`status` is one of `confirmed`, `declined`, `pending`.
+
+Response: the updated moment.
+
+Errors:
+- 401 if the token is missing or invalid
+- 404 `Moment not found` if there's no such moment or the caller isn't the professor it was sent to (the same answer either way, so ids can't be probed)
+- 422 if `status` or the id is invalid
