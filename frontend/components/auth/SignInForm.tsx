@@ -17,6 +17,10 @@ import type { Role } from "@/lib/types";
 
 type Mode = "sign-in" | "sign-up" | "forgot";
 
+// Google is the only sign-in method for now (email logins are off in Supabase too).
+// Flip to true to bring back email + password, sign-up, and forgot password.
+const EMAIL_SIGN_IN = false;
+
 const COPY: Record<Role, { title: string; helper: string; emailPlaceholder: string; canSignUp: boolean }> = {
   student: {
     title: "Student Sign In",
@@ -111,12 +115,12 @@ export function SignInForm({ role }: { role: Role }) {
       {mode !== "forgot" && (
         <>
           <GoogleButton pending={pending === "google"} disabled={pending !== null} onClick={onGoogle} />
-          <Divider label="or" className="my-5" />
+          {EMAIL_SIGN_IN && <Divider label="or" className="my-5" />}
         </>
       )}
 
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        {mode === "sign-up" && (
+      <form onSubmit={onSubmit} className={EMAIL_SIGN_IN ? "flex flex-col gap-4" : "mt-4 flex flex-col gap-4"}>
+        {EMAIL_SIGN_IN && mode === "sign-up" && (
           <Input
             label="Full name"
             name="name"
@@ -126,17 +130,19 @@ export function SignInForm({ role }: { role: Role }) {
             onChange={(e) => setName(e.target.value)}
           />
         )}
-        <Input
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder={copy.emailPlaceholder}
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        {mode !== "forgot" && (
+        {EMAIL_SIGN_IN && (
+          <Input
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder={copy.emailPlaceholder}
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        )}
+        {EMAIL_SIGN_IN && mode !== "forgot" && (
           <PasswordInput
             label="Password"
             name="password"
@@ -152,13 +158,15 @@ export function SignInForm({ role }: { role: Role }) {
         {error && <FormMessage tone="error">{error}</FormMessage>}
         {notice && <FormMessage tone="info">{notice}</FormMessage>}
 
-        <Button type="submit" size="lg" className="w-full" disabled={pending !== null}>
-          {pending === "email" ? "One moment…" : modeCopy.submit}
-        </Button>
+        {EMAIL_SIGN_IN && (
+          <Button type="submit" size="lg" className="w-full" disabled={pending !== null}>
+            {pending === "email" ? "One moment…" : modeCopy.submit}
+          </Button>
+        )}
       </form>
 
       <div className="mt-6 flex flex-col items-center gap-2 text-sm text-muted">
-        {mode === "sign-in" && (
+        {EMAIL_SIGN_IN && mode === "sign-in" && (
           <>
             <button type="button" className={authLinkStyles} onClick={() => switchMode("forgot")}>
               Forgot password?
