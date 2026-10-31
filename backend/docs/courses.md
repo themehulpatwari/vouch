@@ -2,6 +2,8 @@
 
 Docs for `routes/courses.py`. The courses a student has added. A student only ever sees and changes their own.
 
+Courses are also added automatically when a student logs a moment for a new course code (see `POST /api/moments` in `docs/moments.md`).
+
 ## GET /api/courses
 
 Lists the signed-in student's courses, oldest first. Requires a bearer token (see `docs/auth.md`). Each course matches `StudentCourse` in `frontend/lib/types.ts`.

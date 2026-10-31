@@ -1,5 +1,7 @@
 """Courses the signed-in student has added."""
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, status
 from supabase import Client
 
@@ -71,6 +73,28 @@ def list_courses(db: Client, student_id: str) -> list[dict]:
         .data
     )
     return [to_student_course(row) for row in rows]
+
+
+def term_for(day: date) -> str:
+    """2026-10-07 -> 'Fall 2026'. Jan-May is Spring, Jun-Aug is Summer."""
+    season = "Spring" if day.month <= 5 else "Summer" if day.month <= 8 else "Fall"
+    return f"{season} {day.year}"
+
+
+def find_or_create_course(db: Client, student_id: str, code: str, day: date) -> str:
+    """Id of the student's course with this code, adding it if it's new.
+
+    The Log a Moment form only asks for the code, so "cs  320" matches "CS 320", and
+    a new course uses the code as its name and the moment's date for its term.
+    """
+    code = " ".join(code.split()).upper()
+    rows = db.table("courses").select("id, code").eq("student_id", student_id).execute().data
+    for row in rows:
+        if " ".join(row["code"].split()).upper() == code:
+            return row["id"]
+
+    new = {"student_id": student_id, "code": code, "name": code, "term": term_for(day)}
+    return db.table("courses").insert(new).execute().data[0]["id"]
 
 
 @router.get("", response_model=list[StudentCourse])
