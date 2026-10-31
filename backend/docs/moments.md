@@ -8,6 +8,7 @@ Each endpoint replaces one function in `frontend/lib/data/moments.ts`, which kee
 | --- | --- |
 | `useMomentsFor(email, as)` | `GET /api/moments?as=student\|professor` |
 | `createVouchRequest(student, input)` | `POST /api/moments` |
+| `setMomentStatus(id, status)` | `PATCH /api/moments/{id}/status` |
 
 Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types.ts`:
 
@@ -105,3 +106,23 @@ Errors:
 - 422 if a field is missing, blank, too long, or `type` or `date` is invalid. `detail` is then a list of field errors, not a string, so `apiFetch()` reports it as "Unprocessable Entity". Check the fields in the form before sending.
 
 The 400 messages are written to show to the student as-is.
+
+## PATCH /api/moments/{id}/status
+
+The professor a moment was sent to confirms or declines it. The dashboard's Undo sends `pending` to put it back.
+
+In the frontend: ``apiFetch<MomentRecord>(`/api/moments/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) })``.
+
+Request:
+```json
+{ "status": "confirmed" }
+```
+
+`status` is one of `confirmed`, `declined`, `pending`.
+
+Response: the updated moment (shape above).
+
+Errors:
+- 401, 403, 503: see above
+- 404 `Moment not found` if there's no such moment or the caller isn't the professor it was sent to (the same answer either way, so ids can't be probed)
+- 422 if `status` isn't one of the three values, or `id` isn't a UUID
