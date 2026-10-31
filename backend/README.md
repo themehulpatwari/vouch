@@ -21,7 +21,10 @@ Supabase keys go in `backend/.env` (never commit it). Copy `backend/.env.example
 SUPABASE_URL=...
 SUPABASE_KEY=...
 UNIVERSITY_EMAIL_DOMAIN=umass.edu
+SUPABASE_SECRET_KEY=...
 ```
+
+`SUPABASE_KEY` is the publishable key, which `routes/auth.py` uses to check sign-ins. `SUPABASE_SECRET_KEY` is the secret key, which `db.py` uses to read and write tables (see Database schema below).
 
 Run `python scripts/check_supabase_connection.py` to check that the keys work.
 
@@ -29,6 +32,7 @@ Run `python scripts/check_supabase_connection.py` to check that the keys work.
 
 ```
 main.py        creates the app, sets CORS, registers routers, starts the server on :8000
+db.py          the shared Supabase client; routers get it with Depends(get_db)
 routes/        one file per feature; each file is a router with its own endpoints
 tests/         pytest tests (test_*.py) plus manual browser test pages
 docs/          one .md per routes file, for the frontend-backend integration team
