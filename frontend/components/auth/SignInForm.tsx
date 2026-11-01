@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { AuthPanelHeader, authLinkStyles } from "@/components/layout/AuthLayout";
@@ -166,6 +167,9 @@ export function SignInForm({ role }: { role: Role }) {
       </form>
 
       <div className="mt-6 flex flex-col items-center gap-2 text-sm text-muted">
+        {role === "professor" && mode === "sign-in" && (
+          <p>Need professor access? <Link href="/professor/request-approval" className={authLinkStyles}>Request approval</Link></p>
+        )}
         {EMAIL_SIGN_IN && mode === "sign-in" && (
           <>
             <button type="button" className={authLinkStyles} onClick={() => switchMode("forgot")}>
