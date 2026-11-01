@@ -55,6 +55,14 @@ Should follow the landing page (`app/page.tsx`): an aurora background, a glass f
 
 ## UI primitives
 
+### ProfessorApprovalForm (client, auth)
+`components/auth/ProfessorApprovalForm.tsx` collects full name, institutional email, department,
+academic title, and reason for professor access. Used inside the professor `AuthLayout` at
+`/professor/request-approval`, linked from professor sign-in. Reuses Input, Textarea, Button,
+FormMessage, and IconTile. Includes field validation, first-error focus, pending/error states,
+and a success receipt only after the backend accepts the request. Submission stays disabled
+until `NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH` is configured; no local approval or role changes.
+
 ### Logo
 `<Logo size? markOnly? href? />` renders `public/brand/logo.png` through `next/image` (eager, corners clipped with `rounded-[22%]`) next to the wordmark. `href={null}` renders it without a link. This is the only place the logo file is imported.
 
