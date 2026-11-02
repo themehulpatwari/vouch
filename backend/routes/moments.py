@@ -4,8 +4,9 @@ Responses match MomentRecord in frontend/lib/types.ts, and each endpoint stands 
 one function in frontend/lib/data/moments.ts.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import Field
@@ -52,6 +53,10 @@ class NewMoment(CamelModel):
     date: date
     description: str | None = Field(default=None, max_length=1000)
     professor_email: NonEmptyStr
+
+
+class StatusChange(CamelModel):
+    status: Literal["pending", "confirmed", "declined"]
 
 
 def display_name(person: dict) -> str:
@@ -151,3 +156,31 @@ def log_moment(
         .data[0]
     )
     return get_record(db, row["id"])
+
+
+@router.patch("/{moment_id}/status", response_model=MomentRecord, response_model_exclude_none=True)
+def set_moment_status(
+    moment_id: UUID,
+    body: StatusChange,
+    profile: dict = Depends(get_current_profile),
+    db: Client = Depends(get_db),
+):
+    """The professor asked to vouch confirms or declines a moment, or Undo sets it back to pending."""
+    # Filtering by voucher_id means only that professor can change it. Anyone else
+    # gets the same 404 as a missing id, so moment ids can't be probed.
+    rows = (
+        db.table("moments")
+        .update(
+            {
+                "status": body.status,
+                "confirmed_at": datetime.now(timezone.utc).isoformat() if body.status == "confirmed" else None,
+            }
+        )
+        .eq("id", str(moment_id))
+        .eq("voucher_id", profile["id"])
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(404, "Moment not found")
+    return get_record(db, rows[0]["id"])

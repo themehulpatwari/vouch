@@ -85,6 +85,31 @@ def test_log_moment_rejects_bad_fields():
     for change in [{"type": "party"}, {"title": " "}, {"date": "not-a-date"}]:
         assert client.post("/api/moments", json={**BODY, **change}).status_code == 422
 
+def test_confirm_sets_confirmed_at_and_pending_clears_it():
+    db = MagicMock()
+    update = db.table.return_value.update
+    update.return_value.eq.return_value.eq.return_value.execute.return_value.data = [{"id": MOMENT_ID}]
+    db.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [ROW]
+    login(db)
+    assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "confirmed"}).status_code == 200
+    assert update.call_args.args[0]["confirmed_at"] is not None
+    assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "pending"}).status_code == 200
+    assert update.call_args.args[0]["confirmed_at"] is None
+
+
+def test_patch_someone_elses_moment_is_404():
+    db = MagicMock()
+    db.table.return_value.update.return_value.eq.return_value.eq.return_value.execute.return_value.data = []
+    login(db)
+
+    assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "confirmed"}).status_code == 404
+def test_patch_rejects_bad_status_and_bad_id():
+    login(MagicMock())
+    assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "draft"}).status_code == 422
+    assert client.patch("/api/moments/not-a-uuid/status", json={"status": "confirmed"}).status_code == 422
+
+
+
 def test_to_record_names_fall_back_to_email():
     record = to_record(ROW)
     assert record["professor_name"] == "prof"
