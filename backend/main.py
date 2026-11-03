@@ -2,7 +2,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes import example, auth  # Added auth router
+from routes import example, auth, approvals  # Added auth router
 
 app = FastAPI()
 
@@ -20,6 +20,7 @@ app.add_middleware(
 
 # Register every router
 app.include_router(example.router)
+app.include_router(approvals.router)
 app.include_router(auth.router)  # Added authentication routes
 
 
