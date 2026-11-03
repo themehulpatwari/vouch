@@ -9,6 +9,8 @@ import { Button, buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { checkSession, onSignedOut, type SessionCheck } from "@/lib/auth";
+import { errorMessage } from "@/lib/format";
+import { getProfessorVerification, isVerificationAvailable } from "@/lib/professor-verification";
 import { UNIVERSITY_EMAIL_DOMAIN } from "@/lib/supabase";
 import type { CurrentUser, Role } from "@/lib/types";
 
@@ -23,7 +25,8 @@ export function useCurrentUser() {
 
 /**
  * Shows its children only once the backend accepts the session (GET /auth/me).
- * No session, or one the backend rejects, goes to the role's login page.
+ * No session, or one the backend rejects, goes to the role's login page. Professor pages
+ * also send accounts that aren't approved professors to /professor/verify.
  */
 export function AuthGate({ role, children }: { role: Role; children: ReactNode }) {
   const router = useRouter();
@@ -33,18 +36,29 @@ export function AuthGate({ role, children }: { role: Role; children: ReactNode }
 
   useEffect(() => {
     let cancelled = false;
-    checkSession().then((result) => {
-      if (cancelled) return;
-      if (result.status === "signed-out") router.replace(loginPath);
-      else setState(result);
-    });
+    checkSession()
+      .then(async (result) => {
+        if (cancelled) return;
+        if (result.status === "signed-out") return router.replace(loginPath);
+        // Professor pages need an approved professor account. Anyone else goes to
+        // /professor/verify, which shows their request's status or the request form.
+        if (result.status === "ready" && role === "professor" && isVerificationAvailable()) {
+          const { status } = await getProfessorVerification();
+          if (cancelled) return;
+          if (status !== "approved") return router.replace("/professor/verify");
+        }
+        setState(result);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setState({ status: "error", message: errorMessage(error) });
+      });
     // Signed out in another tab
     const unsubscribe = onSignedOut(() => router.replace(loginPath));
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, [attempt, loginPath, router]);
+  }, [attempt, loginPath, role, router]);
 
   if (state.status === "ready") {
     return <CurrentUserContext value={state.user}>{children}</CurrentUserContext>;

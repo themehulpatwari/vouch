@@ -1,20 +1,24 @@
-"""Professor approval queue: professors request access, an admin approves or rejects."""
+"""Professor approval queue: professors request access, an admin approves or rejects.
 
-import os
+Docs: docs/approvals.md
+"""
+
 from datetime import datetime, timezone
 from uuid import UUID
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException
+from postgrest.exceptions import APIError
 from pydantic import BaseModel, Field
+from supabase import Client
 
-from routes.auth import get_current_user
-
-SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
-SUPABASE_KEY = os.environ["SUPABASE_KEY"]  # must be the secret key
-UNIVERSITY_EMAIL_DOMAIN = os.environ["UNIVERSITY_EMAIL_DOMAIN"].lower().lstrip("@")
+from db import get_db
+from routes.auth import UNIVERSITY_EMAIL_DOMAIN, get_current_user
+from routes.profiles import get_current_profile
 
 router = APIRouter(prefix="/approvals", tags=["Professor approvals"])
+
+# Postgres error code for a unique index violation
+UNIQUE_VIOLATION = "23505"
 
 
 class ApprovalRequest(BaseModel):
@@ -26,104 +30,117 @@ class ApprovalRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=1000)
 
 
-async def _db(method: str, path: str, *, params=None, json=None) -> list:
-    """Call Supabase's REST API with the backend's secret key."""
-    headers = {
-        "apikey": SUPABASE_KEY,
-        "Content-Type": "application/json",
-        "Prefer": "return=representation",
-    }
-    async with httpx.AsyncClient(timeout=10) as client:
-        try:
-            resp = await client.request(
-                method,
-                f"{SUPABASE_URL}/rest/v1/{path}",
-                headers=headers,
-                params=params,
-                json=json,
-            )
-        except httpx.RequestError:
-            raise HTTPException(status_code=503, detail="Database is unavailable")
-
-    if resp.status_code == 409:
-        raise HTTPException(status_code=409, detail="A request already exists for this email")
-    if resp.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Database error")
-    return resp.json() if resp.content else []
-
-
-async def require_admin(user: dict = Depends(get_current_user)) -> dict:
-    rows = await _db(
-        "GET", "profiles", params={"id": f"eq.{user['id']}", "select": "is_admin"}
-    )
-    if not rows or not rows[0]["is_admin"]:
+def require_admin(profile: dict = Depends(get_current_profile)) -> dict:
+    """Only profiles with is_admin = true (set by hand in Supabase) get through."""
+    if not profile.get("is_admin"):
         raise HTTPException(status_code=403, detail="Admin access required")
-    return user
+    return profile
+
+
+def latest_request(db: Client, email: str) -> dict | None:
+    rows = (
+        db.table("professor_approvals")
+        .select("*")
+        .eq("email", email.lower())
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+    return rows[0] if rows else None
 
 
 @router.post("", status_code=201)
-async def request_approval(body: ApprovalRequest):
+def request_approval(body: ApprovalRequest, db: Client = Depends(get_db)):
     """Public: a professor asks for access. No sign-in needed."""
     email = body.email.strip().lower()
     if email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
         raise HTTPException(status_code=403, detail="A university email address is required")
 
-    profile = await _db(
-        "GET", "profiles", params={"email": f"eq.{email}", "select": "id,role"}
-    )
+    profile = db.table("profiles").select("id,role").eq("email", email).execute().data
     if profile and profile[0]["role"] == "professor":
         raise HTTPException(status_code=409, detail="Already approved as a professor")
 
-    rows = await _db(
-        "POST",
-        "professor_approvals",
-        json={
-            "user_id": profile[0]["id"] if profile else None,
-            "email": email,
-            "full_name": body.full_name.strip(),
-            "department": body.department.strip(),
-            "title": body.title.strip(),
-            "reason": body.reason.strip(),
-        },
-    )  # a second pending request hits the unique index and returns 409
+    try:
+        rows = (
+            db.table("professor_approvals")
+            .insert(
+                {
+                    "user_id": profile[0]["id"] if profile else None,
+                    "email": email,
+                    "full_name": body.full_name.strip(),
+                    "department": body.department.strip(),
+                    "title": body.title.strip(),
+                    "reason": body.reason.strip(),
+                }
+            )
+            .execute()
+            .data
+        )
+    except APIError as error:
+        # A second pending request for the same email hits the unique index
+        if error.code == UNIQUE_VIOLATION:
+            raise HTTPException(status_code=409, detail="A request already exists for this email")
+        raise
     return rows[0]
 
 
 @router.get("/me")
-async def my_status(user: dict = Depends(get_current_user)):
+def my_status(user: dict = Depends(get_current_user), db: Client = Depends(get_db)):
     """The signed-in user's most recent request."""
-    rows = await _db(
-        "GET",
-        "professor_approvals",
-        params={"email": f"eq.{user['email']}", "order": "created_at.desc", "limit": "1"},
-    )
-    return {"approval": rows[0] if rows else None}
+    return {"approval": latest_request(db, user["email"])}
+
+
+@router.get("/status")
+def verification_status(
+    profile: dict = Depends(get_current_profile), db: Client = Depends(get_db)
+):
+    """Where the signed-in account stands, for /professor/verify
+    (frontend/lib/professor-verification.ts).
+
+    approved: the profile's role is professor. pending: their latest request is
+    waiting for review. none: no request, or the last one was rejected, so they
+    can send a new one.
+    """
+    if profile["role"] == "professor":
+        return {"status": "approved"}
+    request = latest_request(db, profile["email"])
+    if request and request["status"] == "pending":
+        return {"status": "pending", "submittedAt": request["created_at"]}
+    return {"status": "none"}
 
 
 @router.get("/pending")
-async def list_pending(admin: dict = Depends(require_admin)):
+def list_pending(admin: dict = Depends(require_admin), db: Client = Depends(get_db)):
     """Admin: everyone waiting for review, oldest first."""
-    rows = await _db(
-        "GET",
-        "professor_approvals",
-        params={"status": "eq.pending", "order": "created_at.asc"},
+    rows = (
+        db.table("professor_approvals")
+        .select("*")
+        .eq("status", "pending")
+        .order("created_at")
+        .execute()
+        .data
     )
     for row in rows:
         row["username"] = row["email"].partition("@")[0]
     return {"pending": rows}
 
 
-async def _review(approval_id: UUID, new_status: str, admin: dict) -> dict:
+def _review(db: Client, approval_id: UUID, new_status: str, admin: dict) -> dict:
     # Only update rows still pending, so a request can't be reviewed twice
-    rows = await _db(
-        "PATCH",
-        "professor_approvals",
-        params={"id": f"eq.{approval_id}", "status": "eq.pending"},
-        json={
-            "status": new_status,
-            "reviewed_by": admin["id"],
-            "reviewed_at": datetime.now(timezone.utc).isoformat(),
-        },
+    rows = (
+        db.table("professor_approvals")
+        .update(
+            {
+                "status": new_status,
+                "reviewed_by": admin["id"],
+                "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        .eq("id", str(approval_id))
+        .eq("status", "pending")
+        .execute()
+        .data
     )
     if not rows:
         raise HTTPException(status_code=409, detail="Request not found or already reviewed")
@@ -131,17 +148,18 @@ async def _review(approval_id: UUID, new_status: str, admin: dict) -> dict:
 
 
 @router.post("/{approval_id}/approve")
-async def approve(approval_id: UUID, admin: dict = Depends(require_admin)):
-    approval = await _review(approval_id, "approved", admin)
-    await _db(
-        "PATCH",
-        "profiles",
-        params={"email": f"eq.{approval['email']}"},
-        json={"role": "professor"},
-    )
+def approve(
+    approval_id: UUID, admin: dict = Depends(require_admin), db: Client = Depends(get_db)
+):
+    approval = _review(db, approval_id, "approved", admin)
+    # If they haven't signed in yet there's no profile to update. The
+    # profiles_apply_professor_approval trigger makes them a professor when they first sign in.
+    db.table("profiles").update({"role": "professor"}).eq("email", approval["email"]).execute()
     return {"approval": approval}
 
 
 @router.post("/{approval_id}/reject")
-async def reject(approval_id: UUID, admin: dict = Depends(require_admin)):
-    return {"approval": await _review(approval_id, "rejected", admin)}
+def reject(
+    approval_id: UUID, admin: dict = Depends(require_admin), db: Client = Depends(get_db)
+):
+    return {"approval": _review(db, approval_id, "rejected", admin)}

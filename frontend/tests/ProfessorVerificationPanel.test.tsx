@@ -9,9 +9,11 @@ import {
 } from "@/lib/professor-verification";
 
 const replace = vi.fn();
+// Same object every render, like Next's real router (the panel's effect depends on it)
+const router = { replace };
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace }),
+  useRouter: () => router,
 }));
 
 vi.mock("@/lib/auth", () => ({

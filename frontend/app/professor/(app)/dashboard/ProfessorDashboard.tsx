@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Check, CircleCheckBig, Clock, FileText, SearchX, Users } from "lucide-react";
+import { BookOpen, Check, CircleCheckBig, Clock, CloudOff, FileText, SearchX, Users } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
@@ -15,7 +15,8 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatCard } from "@/components/ui/StatCard";
 import { Toast } from "@/components/ui/Toast";
 import { ViewAllLink } from "@/components/ui/ViewAllLink";
-import { setMomentStatus, useMomentsFor } from "@/lib/data/moments";
+import { setMomentStatus, useMoments } from "@/lib/data/moments";
+import { errorMessage } from "@/lib/format";
 import type { Course, PendingConfirmation } from "@/lib/types";
 
 const VISIBLE_PENDING = 4;
@@ -32,17 +33,22 @@ function rise(order: number) {
 const courses: Course[] = [];
 const letterRequests = 0;
 
-type ToastState = { id: number; message: string; undo: () => void };
+type ToastState = { id: number; message: string; undo?: () => void };
 
 export function ProfessorDashboard() {
   const user = useCurrentUser();
   const lastName = user.name.split(" ").at(-1);
   // Vouch requests sent to this professor
-  const mine = useMomentsFor(user.email, "professor");
+  const { moments: mine, loaded, error } = useMoments(user.email, "professor");
   const confirmedCount = mine.filter((m) => m.status === "confirmed").length;
   const studentCount = new Set(mine.map((m) => m.studentEmail)).size;
-  // Pending is copied once, because the list animates rows out before removing them
-  const [pending, setPending] = useState<PendingConfirmation[]>(() => mine.filter((m) => m.status === "pending"));
+  // Pending is copied once it loads, because the list animates rows out before removing them
+  const [pending, setPending] = useState<PendingConfirmation[]>([]);
+  const [seeded, setSeeded] = useState(false);
+  if (loaded && !seeded) {
+    setSeeded(true);
+    setPending(mine.filter((m) => m.status === "pending"));
+  }
   const [leavingIds, setLeavingIds] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -50,7 +56,26 @@ export function ProfessorDashboard() {
 
   function resolve(item: PendingConfirmation, action: "confirm" | "decline") {
     const index = pending.findIndex((p) => p.id === item.id);
-    setMomentStatus(item.id, action === "confirm" ? "confirmed" : "declined");
+
+    // Puts the row back where it was, e.g. on Undo or when saving fails
+    function restore() {
+      clearTimeout(removalTimers.current.get(item.id));
+      removalTimers.current.delete(item.id);
+      setPending((list) => {
+        const rest = list.filter((p) => p.id !== item.id);
+        return [...rest.slice(0, index), item, ...rest.slice(index)];
+      });
+      setLeavingIds((ids) => ids.filter((id) => id !== item.id));
+    }
+
+    function save(status: "confirmed" | "declined" | "pending") {
+      setMomentStatus(item.id, status).catch((e: unknown) => {
+        if (status !== "pending") restore();
+        setToast({ id: Date.now(), message: `Couldn't save: ${errorMessage(e)}` });
+      });
+    }
+
+    save(action === "confirm" ? "confirmed" : "declined");
 
     setLeavingIds((ids) => [...ids, item.id]);
     removalTimers.current.set(
@@ -69,15 +94,9 @@ export function ProfessorDashboard() {
           ? `Confirmed ${item.studentName}'s “${item.title}”`
           : `Declined ${item.studentName}'s “${item.title}”`,
       undo: () => {
-        setMomentStatus(item.id, "pending");
-        // Undo can land before the collapse finishes, so stop the pending removal
-        clearTimeout(removalTimers.current.get(item.id));
-        removalTimers.current.delete(item.id);
-        setPending((list) => {
-          const rest = list.filter((p) => p.id !== item.id);
-          return [...rest.slice(0, index), item, ...rest.slice(index)];
-        });
-        setLeavingIds((ids) => ids.filter((id) => id !== item.id));
+        save("pending");
+        // Undo can land before the collapse finishes, so restore also stops the pending removal
+        restore();
         setToast(null);
       },
     });
@@ -192,6 +211,13 @@ export function ProfessorDashboard() {
               title="No pending moments match your search"
               description={`Nothing for “${query.trim()}”. Try a student name or course code.`}
             />
+          ) : error ? (
+            <EmptyState
+              icon={CloudOff}
+              color="amber"
+              title="Couldn't load your requests"
+              description={error}
+            />
           ) : (
             <EmptyState
               icon={CircleCheckBig}
@@ -253,7 +279,7 @@ export function ProfessorDashboard() {
         <Toast
           key={toast.id}
           message={toast.message}
-          action={{ label: "Undo", onClick: toast.undo }}
+          action={toast.undo && { label: "Undo", onClick: toast.undo }}
           onDismiss={() => setToast(null)}
         />
       )}

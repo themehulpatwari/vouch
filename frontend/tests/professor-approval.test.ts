@@ -4,7 +4,10 @@ import { apiFetch } from "@/lib/api";
 import { submitProfessorApprovalRequest, validateApprovalRequest } from "@/lib/professor-approval";
 
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
 
 const request = {
   full_name: " Example Professor ", email: " PROFESSOR@UMASS.EDU ",
@@ -23,7 +26,7 @@ describe("professor approval adapter", () => {
 
   it("should not pretend to submit when integration is unavailable", async () => {
     vi.stubEnv("NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH", "");
-    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("it is not available yet");
+    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("not available yet");
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
@@ -35,7 +38,7 @@ describe("professor approval adapter", () => {
 
   it("should not accept an external service URL", async () => {
     vi.stubEnv("NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH", "//example.com");
-    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("it not configured correctly");
+    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("not configured correctly");
     expect(apiFetch).not.toHaveBeenCalled();
   });
 });

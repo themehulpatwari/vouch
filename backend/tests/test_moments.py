@@ -73,8 +73,7 @@ def test_log_moment_is_pending_and_trimmed():
 def test_log_moment_rejects_bad_professor_email():
     db, _ = post_db()
     login(db)
-    for email in ["x@gmail.com", ME["email"]]:
-        assert client.post("/api/moments", json={**BODY, "professorEmail": email}).status_code == 400
+    assert client.post("/api/moments", json={**BODY, "professorEmail": "x@gmail.com"}).status_code == 400
     db, _ = post_db(professors=())
     login(db)
     assert client.post("/api/moments", json=BODY).status_code == 400

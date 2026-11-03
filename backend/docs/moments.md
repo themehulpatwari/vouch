@@ -100,7 +100,6 @@ Response (201): the new moment (shape above), with `"status": "pending"`.
 
 Errors:
 - 400 `Use the professor's @umass.edu email.` if the email is on another domain
-- 400 `You can't vouch for your own moment. Pick a professor.` if it's the student's own email
 - 400 `<email> isn't a professor on Vouch yet.` if no account has that email, or it isn't a professor
 - 401, 403, 503: see above
 - 422 if a field is missing, blank, too long, or `type` or `date` is invalid. `detail` is then a list of field errors, not a string, so `apiFetch()` reports it as "Unprocessable Entity". Check the fields in the form before sending.
