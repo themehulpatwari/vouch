@@ -123,8 +123,6 @@ def log_moment(
     professor_email = body.professor_email.lower()
     if professor_email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
         raise HTTPException(400, f"Use the professor's @{UNIVERSITY_EMAIL_DOMAIN} email.")
-    if professor_email == profile["email"].lower():
-        raise HTTPException(400, "You can't vouch for your own moment. Pick a professor.")
 
     professors = (
         db.table("profiles")
