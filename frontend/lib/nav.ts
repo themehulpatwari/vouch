@@ -22,8 +22,6 @@ export const NAV: Record<Role, RoleNav> = {
       { label: "Dashboard", href: "/student/dashboard", icon: House },
       { label: "Courses", href: "/student/courses", icon: BookOpen },
       { label: "Moments", href: "/student/moments", icon: FileText },
-      { label: "Vouchers", href: "/student/vouchers", icon: FileText },
-      { label: "Briefs", href: "/student/briefs", icon: FileText },
       { label: "Requests", href: "/student/requests", icon: FileText },
     ],
     settings: { label: "Settings", href: "/student/settings", icon: Settings },
