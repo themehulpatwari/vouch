@@ -1,7 +1,12 @@
 """Shared base for response and request models."""
 
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
+
+# Rejects "" and "   " with a 422 instead of saving a blank value
+NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class CamelModel(BaseModel):
