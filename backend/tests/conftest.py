@@ -2,6 +2,8 @@ import os
 import sys
 from pathlib import Path
 
+import pytest
+
 # Make backend/ importable so tests can do `from main import app`
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -9,4 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # overrides), so tests use these fake values instead of the real keys in backend/.env
 os.environ["SUPABASE_URL"] = "https://test.supabase.co"
 os.environ["SUPABASE_KEY"] = "test-key"
+os.environ["SUPABASE_SECRET_KEY"] = "test-secret-key"
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "umass.edu"
+
+from main import app
+
+
+@pytest.fixture(autouse=True)
+def clear_overrides():
+    yield
+    app.dependency_overrides.clear()
