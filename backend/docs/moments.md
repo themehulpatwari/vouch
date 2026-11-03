@@ -1,0 +1,128 @@
+# Moments
+
+Docs for `routes/moments.py`. A moment is a vouch request: a student logs something they did and asks a professor to confirm it. Moments are stored per profile, so they're still there after signing out and back in, and on any browser.
+
+Each endpoint replaces one function in `frontend/lib/data/moments.ts`, which keeps moments in localStorage until these are wired in:
+
+| Frontend function | Endpoint |
+| --- | --- |
+| `useMomentsFor(email, as)` | `GET /api/moments?as=student\|professor` |
+| `createVouchRequest(student, input)` | `POST /api/moments` |
+| `setMomentStatus(id, status)` | `PATCH /api/moments/{id}/status` |
+
+Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types.ts`:
+
+```json
+{
+  "id": "9b2e…",
+  "title": "Final Project Presentation",
+  "type": "presentation",
+  "courseCode": "CS 320",
+  "date": "2026-10-07",
+  "status": "pending",
+  "description": "Presented our auth design.",
+  "studentName": "Dat Nguyen",
+  "studentEmail": "dnguyen@umass.edu",
+  "professorName": "Marius Minea",
+  "professorEmail": "marius@umass.edu"
+}
+```
+
+- `status` is `pending`, `confirmed` or `declined`.
+- `description` is left out when there is none.
+- `studentName` and `professorName` fall back to the part of the email before `@`.
+- `professorName` and `professorEmail` are left out only if the professor's account was deleted.
+
+Every endpoint requires a bearer token (see `docs/auth.md`), so each can also return:
+- 401 `Not authenticated` if there's no bearer token
+- 401 `Invalid or expired access token` if Supabase rejects the token
+- 403 `A university email address is required` if the email is on another domain
+- 503 `Authentication service is unavailable` if Supabase can't be reached
+
+## GET /api/moments
+
+Lists the signed-in user's moments, newest first.
+
+In the frontend: `apiFetch<MomentRecord[]>("/api/moments?as=student")`.
+
+Query:
+- `as=student` (the default): the moments the caller logged
+- `as=professor`: the moments the caller was asked to confirm
+
+Response: an array of moments (shape above), or `[]` if there are none.
+```json
+[
+  {
+    "id": "9b2e…",
+    "title": "Final Project Presentation",
+    "type": "presentation",
+    "courseCode": "CS 320",
+    "date": "2026-10-07",
+    "status": "pending",
+    "studentName": "Dat Nguyen",
+    "studentEmail": "dnguyen@umass.edu",
+    "professorName": "Marius Minea",
+    "professorEmail": "marius@umass.edu"
+  }
+]
+```
+
+Errors:
+- 401, 403, 503: see above
+- 422 if `as` is anything other than `student` or `professor`
+
+## POST /api/moments
+
+Logs a moment and asks a professor to confirm it. It always starts as `pending`.
+
+In the frontend: `apiFetch<MomentRecord>("/api/moments", { method: "POST", body: JSON.stringify(input) })`.
+
+Request:
+```json
+{
+  "title": "Final Project Presentation",
+  "type": "presentation",
+  "courseCode": "CS 320",
+  "date": "2026-10-07",
+  "description": "Presented our auth design.",
+  "professorEmail": "marius@umass.edu"
+}
+```
+
+- `title`: required, up to 120 characters
+- `type`: one of `presentation`, `discussion`, `grade`, `meeting`, `tutoring`
+- `courseCode`: required, up to 20 characters. Matched to the student's courses ignoring case and extra spaces (`cs  320` is `CS 320`). A new code adds a course, with the code as its name and the term from `date` (for example `Fall 2026`).
+- `date`: `YYYY-MM-DD`
+- `description`: optional, up to 1000 characters
+- `professorEmail`: an account on the university domain with the `professor` role. New sign-ups are `student`, so the role must be set before they can be asked.
+
+Response (201): the new moment (shape above), with `"status": "pending"`.
+
+Errors:
+- 400 `Use the professor's @umass.edu email.` if the email is on another domain
+- 400 `You can't vouch for your own moment. Pick a professor.` if it's the student's own email
+- 400 `<email> isn't a professor on Vouch yet.` if no account has that email, or it isn't a professor
+- 401, 403, 503: see above
+- 422 if a field is missing, blank, too long, or `type` or `date` is invalid. `detail` is then a list of field errors, not a string, so `apiFetch()` reports it as "Unprocessable Entity". Check the fields in the form before sending.
+
+The 400 messages are written to show to the student as-is.
+
+## PATCH /api/moments/{id}/status
+
+The professor a moment was sent to confirms or declines it. The dashboard's Undo sends `pending` to put it back.
+
+In the frontend: ``apiFetch<MomentRecord>(`/api/moments/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) })``.
+
+Request:
+```json
+{ "status": "confirmed" }
+```
+
+`status` is one of `confirmed`, `declined`, `pending`.
+
+Response: the updated moment (shape above).
+
+Errors:
+- 401, 403, 503: see above
+- 404 `Moment not found` if there's no such moment or the caller isn't the professor it was sent to (the same answer either way, so ids can't be probed)
+- 422 if `status` isn't one of the three values, or `id` isn't a UUID
