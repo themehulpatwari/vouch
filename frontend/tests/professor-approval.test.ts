@@ -21,21 +21,21 @@ describe("professor approval adapter", () => {
     });
   });
 
-  it("does not pretend to submit when integration is unavailable", async () => {
+  it("should not pretend to submit when integration is unavailable", async () => {
     vi.stubEnv("NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH", "");
-    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("not available yet");
+    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("it is not available yet");
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it("rejects whitespace, invalid domain lookalikes, and overly long input", () => {
+  it("should reject whitespace, invalid domain lookalikes, or overly long input", () => {
     expect(validateApprovalRequest({ ...request, full_name: "  ", email: "professor@umass.edu.example.com", reason: "x".repeat(1001) })).toEqual({
       full_name: "This field is required.", email: "Use your @umass.edu institutional email.", reason: "Use 1,000 characters or fewer.",
     });
   });
 
-  it("does not accept an external service URL", async () => {
+  it("should not accept an external service URL", async () => {
     vi.stubEnv("NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH", "//example.com");
-    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("not configured correctly");
+    await expect(submitProfessorApprovalRequest(request)).rejects.toThrow("it not configured correctly");
     expect(apiFetch).not.toHaveBeenCalled();
   });
 });

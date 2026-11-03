@@ -32,7 +32,7 @@ describe("ProfessorApprovalForm", () => {
     expect(screen.getByText("Tell us why you need professor access.")).toBeTruthy();
   });
 
-  it("rejects a noninstitutional email before sending", () => {
+  it("should reject a noninstitutional email before sending", () => {
     render(<ProfessorApprovalForm />);
     fillForm();
     fireEvent.change(screen.getByLabelText("Institutional email"), { target: { value: "professor@example.com" } });
@@ -41,7 +41,7 @@ describe("ProfessorApprovalForm", () => {
     expect(screen.getByText("Use your @umass.edu institutional email.")).toBeTruthy();
   });
 
-  it("shows success only after acceptance and prevents duplicate submissions", async () => {
+  it("should show success only after acceptance and prevents duplicate submissions", async () => {
     let resolve!: () => void;
     vi.mocked(submitProfessorApprovalRequest).mockReturnValue(new Promise<void>((done) => { resolve = done; }));
     render(<ProfessorApprovalForm />);
@@ -57,7 +57,7 @@ describe("ProfessorApprovalForm", () => {
     expect(screen.queryByRole("form")).toBeNull();
   });
 
-  it("retains values and allows retry after failure", async () => {
+  it("should keep values and allow retry after failure", async () => {
     vi.mocked(submitProfessorApprovalRequest).mockRejectedValueOnce(new Error("Can't reach the Vouch server."));
     render(<ProfessorApprovalForm />);
     fillForm();
@@ -69,7 +69,7 @@ describe("ProfessorApprovalForm", () => {
     await waitFor(() => expect(screen.getByText("Approval request submitted")).toBeTruthy());
   });
 
-  it("explains an existing request without claiming success", async () => {
+  it("should explain an existing request without claiming success", async () => {
     vi.mocked(submitProfessorApprovalRequest).mockRejectedValue(new ApiError(409, "Conflict"));
     render(<ProfessorApprovalForm />);
     fillForm();
