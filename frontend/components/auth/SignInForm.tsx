@@ -5,13 +5,20 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { AuthPanelHeader, authLinkStyles } from "@/components/layout/AuthLayout";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
 import { Divider } from "@/components/ui/Divider";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { GoogleButton } from "@/components/ui/GoogleButton";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { hasSession, sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/auth";
+import {
+  getSessionEmail,
+  sendPasswordReset,
+  signInWithEmail,
+  signInWithGoogle,
+  signOut,
+  signUpWithEmail,
+} from "@/lib/auth";
 import { errorMessage } from "@/lib/format";
 import { UNIVERSITY_EMAIL_DOMAIN } from "@/lib/supabase";
 import type { Role } from "@/lib/types";
@@ -58,13 +65,33 @@ export function SignInForm({ role }: { role: Role }) {
   const [pending, setPending] = useState<"google" | "email" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The account this browser is already signed in as. Null when signed out.
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
 
-  // Already signed in: skip the login page
+  // Already signed in: ask whether to continue as that account or switch, instead of
+  // skipping the login page (which silently kept the old account)
   useEffect(() => {
-    hasSession().then((signedIn) => {
-      if (signedIn) router.replace(dashboard);
+    let cancelled = false;
+    getSessionEmail().then((email) => {
+      if (!cancelled) setSignedInAs(email);
     });
-  }, [dashboard, router]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onUseDifferentAccount() {
+    setSwitching(true);
+    setError(null);
+    try {
+      await signOut();
+      setSignedInAs(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+    setSwitching(false);
+  }
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -105,6 +132,31 @@ export function SignInForm({ role }: { role: Role }) {
       setError(errorMessage(e));
     }
     setPending(null);
+  }
+
+  if (signedInAs !== null) {
+    return (
+      <>
+        <AuthPanelHeader
+          title="You're already signed in"
+          helper={
+            <>
+              This browser is signed in as{" "}
+              <strong className="wrap-break-word">{signedInAs || "another account"}</strong>.
+            </>
+          }
+        />
+        {error && <FormMessage tone="error">{error}</FormMessage>}
+        <div className="mt-4 flex flex-col gap-2">
+          <Link href={dashboard} className={buttonStyles({ size: "lg", className: "w-full" })}>
+            Continue to dashboard
+          </Link>
+          <Button variant="ghost" size="lg" className="w-full" disabled={switching} onClick={onUseDifferentAccount}>
+            {switching ? "Signing out…" : "Use a different account"}
+          </Button>
+        </div>
+      </>
+    );
   }
 
   const modeCopy = MODE_COPY[mode];

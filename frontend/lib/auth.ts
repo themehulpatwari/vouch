@@ -26,10 +26,14 @@ function requireUniversityEmail(email: string) {
   return normalizeEmail(email);
 }
 
-/** Whether there's a session at all, without asking the backend. Used to skip the login page. */
-export async function hasSession() {
+/**
+ * The email of the account this browser is signed in as, or null when signed out.
+ * Doesn't ask the backend. The login page uses it to offer "continue as" or "use a different account".
+ */
+export async function getSessionEmail() {
   const { data } = await getSupabase().auth.getSession();
-  return data.session !== null;
+  if (!data.session) return null;
+  return data.session.user.email ?? "";
 }
 
 /** The session, checked by the backend (GET /auth/me). Also finishes a Google redirect. */
