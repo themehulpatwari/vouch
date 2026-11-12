@@ -17,6 +17,7 @@ const moment = {
   studentEmail: "dat@umass.edu",
   professorName: "prof",
   professorEmail: "prof@umass.edu",
+  commentCount: 0,
 } as const;
 
 describe("StudentDashboard", () => {
