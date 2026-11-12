@@ -1,0 +1,126 @@
+"use client";
+
+import { ArrowLeft, FileText } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { useCurrentUser } from "@/components/auth/AuthGate";
+import { CommentThread } from "@/components/domain/CommentThread";
+import { TopBar } from "@/components/layout/TopBar";
+import { buttonStyles } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FormMessage } from "@/components/ui/FormMessage";
+import { IconTile } from "@/components/ui/IconTile";
+import { SectionCard } from "@/components/ui/SectionCard";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useMoments } from "@/lib/data/moments";
+import { formatDate } from "@/lib/format";
+import { MOMENT_TYPES } from "@/lib/moment-types";
+import type { MomentRecord } from "@/lib/types";
+
+type Side = "student" | "professor";
+
+const BACK: Record<Side, { href: string; label: string }> = {
+  student: { href: "/student/moments", label: "Moments" },
+  professor: { href: "/professor/dashboard", label: "Dashboard" },
+};
+
+/** One moment and its comment thread, for its student or the professor asked to vouch */
+export function MomentDetail({ id, as }: { id: string; as: Side }) {
+  const user = useCurrentUser();
+  const { moments, loaded, error } = useMoments(user.email, as);
+  const moment = moments.find((m) => m.id === id);
+  const back = BACK[as];
+
+  const backLink = (
+    <Link href={back.href} className={buttonStyles({ variant: "outline" })}>
+      <ArrowLeft strokeWidth={1.75} aria-hidden />
+      {back.label}
+    </Link>
+  );
+
+  if (!moment) {
+    if (!loaded) return <TopBar title="Loading moment…" actions={backLink} />;
+    return (
+      <>
+        <TopBar title="Moment" actions={backLink} />
+        <div className="max-w-xl">
+          {error ? (
+            <FormMessage tone="error">{error}</FormMessage>
+          ) : (
+            <EmptyState
+              icon={FileText}
+              color="blue"
+              title="Moment not found"
+              description="It may have been removed, or it isn't one of yours."
+              className="glass rounded-card shadow-glass"
+            />
+          )}
+        </div>
+      </>
+    );
+  }
+
+  return <MomentDetailView moment={moment} as={as} currentEmail={user.email} backLink={backLink} />;
+}
+
+type MomentDetailViewProps = {
+  moment: MomentRecord;
+  as: Side;
+  currentEmail: string;
+  backLink?: ReactNode;
+};
+
+/** The loaded moment's details and comments */
+export function MomentDetailView({ moment, as, currentEmail, backLink }: MomentDetailViewProps) {
+  const { icon, color, label } = MOMENT_TYPES[moment.type];
+  const otherParty =
+    as === "student"
+      ? { heading: "Vouching professor", name: moment.professorName ? `Prof. ${moment.professorName}` : "No longer on Vouch", email: moment.professorEmail }
+      : { heading: "Student", name: moment.studentName, email: moment.studentEmail };
+
+  return (
+    <>
+      <TopBar title={moment.title} subtitle={`${moment.courseCode} • ${formatDate(moment.date)}`} actions={backLink} />
+
+      <div className="grid max-w-5xl grid-cols-1 gap-5 xl:grid-cols-[1fr_1.3fr]">
+        <SectionCard title="Details" className="h-fit animate-rise motion-reduce:animate-none">
+          <div className="flex items-center gap-3">
+            <IconTile icon={icon} color={color} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-fg">{label}</p>
+              <p className="text-xs text-muted">{formatDate(moment.date)}</p>
+            </div>
+            <StatusBadge status={moment.status} />
+          </div>
+
+          <dl className="mt-5 flex flex-col gap-4 text-sm">
+            <div>
+              <dt className="text-xs font-medium text-muted">Course</dt>
+              <dd className="mt-0.5 text-fg">{moment.courseCode}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-muted">{otherParty.heading}</dt>
+              <dd className="mt-0.5 text-fg">{otherParty.name}</dd>
+              {otherParty.email && <dd className="text-xs text-muted">{otherParty.email}</dd>}
+            </div>
+            {moment.description && (
+              <div>
+                <dt className="text-xs font-medium text-muted">Description</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap text-fg-secondary [overflow-wrap:anywhere]">
+                  {moment.description}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </SectionCard>
+
+        <CommentThread
+          momentId={moment.id}
+          currentEmail={currentEmail}
+          className="animate-rise [animation-delay:70ms] motion-reduce:animate-none"
+        />
+      </div>
+    </>
+  );
+}
