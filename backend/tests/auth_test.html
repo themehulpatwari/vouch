@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!--
+  Manual end-to-end auth test: Google sign-in via Supabase, then call FastAPI /auth/me.
+
+  1. Fill in SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY below.
+  2. Start the backend:        python main.py
+  3. Serve this file on :3000 (an origin allowed by CORS and the Supabase redirect list):
+       python -m http.server 3000 --directory tests
+  4. Open http://localhost:3000/auth_test.html
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Authentication Test</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="font-family: system-ui, sans-serif; padding: 32px">
+  <h1>Authentication Test</h1>
+  <button id="sign-in">Sign in with Google</button>
+  <button id="sign-out">Sign out</button>
+  <br /><br />
+  <button id="test-backend">Test FastAPI authentication</button>
+  <pre id="message"></pre>
+
+  <script>
+    const SUPABASE_URL = os.environ["SUPABASE_URL"];
+    const SUPABASE_PUBLISHABLE_KEY = os.environ["SUPABASE_KEY"];
+    const BACKEND_URL = "http://127.0.0.1:8000";
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const message = document.getElementById("message");
+
+    document.getElementById("sign-in").onclick = async () => {
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.href,
+          queryParams: { hd: "umass.edu" },
+        },
+      });
+      if (error) message.textContent = error.message;
+    };
+
+    document.getElementById("sign-out").onclick = async () => {
+      await client.auth.signOut();
+      message.textContent = "Signed out.";
+    };
+
+    document.getElementById("test-backend").onclick = async () => {
+      const { data, error } = await client.auth.getSession();
+      if (error || !data.session) {
+        message.textContent = "No Supabase session found. Sign in first.";
+        return;
+      }
+
+      const response = await fetch(`${BACKEND_URL}/auth/me`, {
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
+      });
+      const result = await response.json();
+      message.textContent = `HTTP ${response.status}: ${JSON.stringify(result, null, 2)}`;
+    };
+  </script>
+</body>
+</html>

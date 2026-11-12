@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError, getMe } from "@/lib/api";
-import { checkSession, signInWithGoogle } from "@/lib/auth";
+import { checkSession, getSessionEmail, signInWithGoogle } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 
 vi.mock("@/lib/supabase", () => ({ getSupabase: vi.fn(), UNIVERSITY_EMAIL_DOMAIN: "umass.edu" }));
@@ -51,5 +51,23 @@ describe("signInWithGoogle", () => {
     const options = auth.signInWithOAuth.mock.calls[0][0];
     expect(options.provider).toBe("google");
     expect(options.options.redirectTo).toBe(window.location.origin + "/professor/dashboard");
+  });
+});
+
+describe("getSessionEmail", () => {
+  it("returns null when signed out", async () => {
+    // Arrange: the mocked Supabase client has no session stored
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+
+    // Act + Assert
+    expect(await getSessionEmail()).toBeNull();
+  });
+
+  it("returns the signed-in account's email", async () => {
+    // Arrange: a stored session for a specific account
+    auth.getSession.mockResolvedValue({ data: { session: { user: { email: "approved@umass.edu" } } } });
+
+    // Act + Assert: the login page shows this email in its "already signed in" prompt
+    expect(await getSessionEmail()).toBe("approved@umass.edu");
   });
 });
