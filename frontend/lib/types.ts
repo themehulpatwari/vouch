@@ -33,6 +33,19 @@ export type MomentRecord = Moment & {
   studentEmail: string;
   professorName: string;
   professorEmail: string;
+  commentCount: number;
+};
+
+/** A comment on a moment, from its student or the professor asked to vouch for it */
+export type CommentRecord = {
+  id: string;
+  body: string;
+  /** ISO timestamp, e.g. "2026-11-12T18:45:49.222093+00:00" */
+  createdAt: string;
+  /** The three author fields are missing only if the author's account was deleted */
+  authorName?: string;
+  authorEmail?: string;
+  authorRole?: Role;
 };
 
 /** A course in the student's list, with the professors who vouch for their moments in it */

@@ -27,7 +27,8 @@ MOMENT_COLUMNS = (
     "id, title, type, occurred_on, status, description, "
     "course:courses(code), "
     "student:profiles!student_id(full_name, email), "
-    "voucher:profiles!voucher_id(full_name, email)"
+    "voucher:profiles!voucher_id(full_name, email), "
+    "comments:moment_comments(count)"
 )
 
 
@@ -44,6 +45,7 @@ class MomentRecord(CamelModel):
     # None only if the professor's account was deleted (voucher_id is set to null)
     professor_name: str | None = None
     professor_email: str | None = None
+    comment_count: int = 0
 
 
 class NewMoment(CamelModel):
@@ -79,6 +81,8 @@ def to_record(row: dict) -> dict:
         "student_email": row["student"]["email"],
         "professor_name": display_name(voucher) if voucher else None,
         "professor_email": voucher["email"] if voucher else None,
+        # comments:moment_comments(count) comes back as [{"count": n}]
+        "comment_count": (row.get("comments") or [{"count": 0}])[0]["count"],
     }
 
 

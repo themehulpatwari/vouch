@@ -24,7 +24,8 @@ Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types
   "studentName": "Dat Nguyen",
   "studentEmail": "dnguyen@umass.edu",
   "professorName": "Marius Minea",
-  "professorEmail": "marius@umass.edu"
+  "professorEmail": "marius@umass.edu",
+  "commentCount": 2
 }
 ```
 
@@ -32,6 +33,7 @@ Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types
 - `description` is left out when there is none.
 - `studentName` and `professorName` fall back to the part of the email before `@`.
 - `professorName` and `professorEmail` are left out only if the professor's account was deleted.
+- `commentCount` is how many comments the moment has (`0` for a new one). The comments themselves are at `GET /api/moments/{id}/comments` (see `docs/comments.md`).
 
 Every endpoint requires a bearer token (see `docs/auth.md`), so each can also return:
 - 401 `Not authenticated` if there's no bearer token
@@ -62,7 +64,8 @@ Response: an array of moments (shape above), or `[]` if there are none.
     "studentName": "Dat Nguyen",
     "studentEmail": "dnguyen@umass.edu",
     "professorName": "Marius Minea",
-    "professorEmail": "marius@umass.edu"
+    "professorEmail": "marius@umass.edu",
+    "commentCount": 0
   }
 ]
 ```
@@ -96,7 +99,7 @@ Request:
 - `description`: optional, up to 1000 characters
 - `professorEmail`: an account on the university domain with the `professor` role. New sign-ups are `student`, so the role must be set before they can be asked.
 
-Response (201): the new moment (shape above), with `"status": "pending"`.
+Response (201): the new moment (shape above), with `"status": "pending"` and `"commentCount": 0`.
 
 Errors:
 - 400 `Use the professor's @umass.edu email.` if the email is on another domain

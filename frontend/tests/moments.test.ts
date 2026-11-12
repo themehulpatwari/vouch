@@ -19,6 +19,7 @@ const moment: MomentRecord = {
   studentEmail: student.email,
   professorName: "prof",
   professorEmail: "prof@umass.edu",
+  commentCount: 0,
 };
 const input = {
   title: " Demo day ",
