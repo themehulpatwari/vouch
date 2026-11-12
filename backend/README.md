@@ -33,6 +33,7 @@ Run `python scripts/check_supabase_connection.py` to check that the keys work.
 ```
 main.py        creates the app, sets CORS, registers routers, starts the server on :8000
 db.py          the shared Supabase client; routers get it with Depends(get_db)
+emails.py      sends email from Gmail over SMTP; routes call it from BackgroundTasks (docs/approvals.md)
 routes/        one file per feature; each file is a router with its own endpoints
 tests/         pytest tests (test_*.py) plus manual browser test pages
 docs/          one .md per routes file, for the frontend-backend integration team
