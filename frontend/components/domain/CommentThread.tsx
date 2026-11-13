@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { Textarea } from "@/components/ui/Input";
 import { SectionCard } from "@/components/ui/SectionCard";
+import { setCommentCount } from "@/lib/data/moments";
 import { errorMessage } from "@/lib/format";
 import { addComment, COMMENT_MAX_LENGTH, getComments } from "@/lib/moment-comments";
 import type { CommentRecord } from "@/lib/types";
@@ -42,7 +43,10 @@ export function CommentThread({ momentId, currentEmail, className }: CommentThre
     let cancelled = false;
     getComments(momentId)
       .then((loaded) => {
-        if (!cancelled) setComments(loaded);
+        if (cancelled) return;
+        setComments(loaded);
+        // The other side may have commented since the moments list loaded
+        setCommentCount(momentId, loaded.length);
       })
       .catch((error: unknown) => {
         if (!cancelled) setLoadError(errorMessage(error));
@@ -62,7 +66,9 @@ export function CommentThread({ momentId, currentEmail, className }: CommentThre
     setPostError(null);
     try {
       const comment = await addComment(momentId, body);
-      setComments((current) => [...(current ?? []), comment]);
+      const next = [...(comments ?? []), comment];
+      setComments(next);
+      setCommentCount(momentId, next.length);
       setDraft("");
     } catch (error) {
       // Keep the draft so nothing typed is lost

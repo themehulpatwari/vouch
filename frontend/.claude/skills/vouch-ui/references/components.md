@@ -126,8 +126,8 @@ A `glass-strong rounded-full size-10` button. The bell tilts on hover. With `has
 ## Domain rows
 
 ### ConfirmationRow (client, professor "Pending Confirmations")
-A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} • {courseCode}` and the date). The trailing slot has a `success` "Confirm" button (sm) and a `Menu` (View details, Decline).
-- Props: `item`, `onConfirm`, `onDecline`, `detailsHref`, `leaving`.
+A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} • {courseCode}` and the date). The trailing slot has a `CommentCount` linking to the moment's page, a `success` "Confirm" button (sm), and a `Menu` (Decline).
+- Props: `item`, `onConfirm`, `onDecline`, `commentsHref` (the moment's page), `commentCount?`, `leaving`.
 - When `leaving`, the row slides right, fades, blurs, and collapses its height over `ROW_LEAVE_MS` (350ms, exported). The parent removes it after that.
 - The wrapper has `focus-within:z-10`, so an open menu stays above the rows below.
 - Rows carry their own `pb-2`, so the list uses `-mb-2` instead of `gap-2`.
@@ -137,5 +137,11 @@ A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} �
 - Professor trailing: student and moment counts, stacked and right-aligned.
 - Student trailing: `pluralize(n, "moment")` above an `AvatarStack` of the course's vouchers, then a `ChevronRight` (`text-subtle`).
 
-### MomentRow (student "Recent Moments")
-`<MomentRow moment href? />` is a ListRow with a soft IconTile from `MOMENT_TYPES[moment.type]`, the title, a meta line `{courseCode} • {formatDate(date)}`, and a trailing `StatusBadge`. `moment` is the `Moment` type in `lib/types.ts`.
+### MomentRow (student "Recent Moments", student and professor moment lists)
+`<MomentRow moment href? person? commentCount? />` is a ListRow with a soft IconTile from `MOMENT_TYPES[moment.type]`, the title, a meta line `{courseCode} • {formatDate(date)} • {person}`, and a trailing `CommentCount` + `StatusBadge`. `moment` is the `Moment` type in `lib/types.ts`. `person` is whoever is on the other side ("Prof. Minea" for students, the student's name for professors).
+
+### CommentCount
+`<CommentCount count href? subject? />` is a `MessageSquare` (14px) and the number (0 included), `h-7 rounded-full px-2 text-xs text-muted tabular-nums`, with "N comments" for screen readers. It looks the same on student and professor rows. With `href` it's a link (for rows that aren't links themselves, like ConfirmationRow) and only adds `hover:bg-glass-strong hover:text-fg`.
+
+### CommentThread (client, moment pages)
+`<CommentThread momentId currentEmail />` is a SectionCard with a moment's comments (oldest first, the user's own marked "You") and a box to add one. It keeps the moment's `commentCount` in the cached moments lists in step (`setCommentCount` in `lib/data/moments.ts`).

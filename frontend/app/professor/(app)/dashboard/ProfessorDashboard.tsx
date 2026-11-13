@@ -42,6 +42,8 @@ export function ProfessorDashboard() {
   const { moments: mine, loaded, error } = useMoments(user.email, "professor");
   const confirmedCount = mine.filter((m) => m.status === "confirmed").length;
   const studentCount = new Set(mine.map((m) => m.studentEmail)).size;
+  // Read live from the list (not the pending copy), so new comments show up on the rows
+  const commentCounts = new Map(mine.map((m) => [m.id, m.commentCount]));
   // Pending is copied once it loads, because the list animates rows out before removing them
   const [pending, setPending] = useState<PendingConfirmation[]>([]);
   const [seeded, setSeeded] = useState(false);
@@ -198,7 +200,8 @@ export function ProfessorDashboard() {
                   key={item.id}
                   item={item}
                   leaving={leavingIds.includes(item.id)}
-                  detailsHref="/professor/pending"
+                  commentsHref={`/professor/moments/${item.id}`}
+                  commentCount={commentCounts.get(item.id)}
                   onConfirm={(i) => resolve(i, "confirm")}
                   onDecline={(i) => resolve(i, "decline")}
                 />
