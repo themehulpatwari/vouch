@@ -36,6 +36,16 @@ export type MomentRecord = Moment & {
   commentCount: number;
 };
 
+export type AttachmentRecord = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** Temporary object URL for a file stored in this browser. */
+  url?: string;
+};
+
 /** A comment on a moment, from its student or the professor asked to vouch for it */
 export type CommentRecord = {
   id: string;
