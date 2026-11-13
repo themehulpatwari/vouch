@@ -5,11 +5,12 @@ one function in frontend/lib/data/moments.ts.
 """
 
 from datetime import date, datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import Field
+from pydantic import Field, model_validator
+from pydantic.alias_generators import to_camel
 from supabase import Client
 
 from db import get_db
@@ -55,6 +56,29 @@ class NewMoment(CamelModel):
     date: date
     description: str | None = Field(default=None, max_length=1000)
     professor_email: NonEmptyStr
+
+
+# Module-level alias: inside MomentEdit, the field named "date" would shadow the type
+OptionalDate = date | None
+
+
+class MomentEdit(CamelModel):
+    """A student's edit: only the fields being changed are sent. Same limits as NewMoment."""
+
+    title: Annotated[NonEmptyStr, Field(max_length=120)] | None = None
+    type: MomentType | None = None
+    course_code: Annotated[NonEmptyStr, Field(max_length=20)] | None = None
+    date: OptionalDate = None
+    # null or "" clears the description
+    description: str | None = Field(default=None, max_length=1000)
+    professor_email: NonEmptyStr | None = None
+
+    @model_validator(mode="after")
+    def only_description_can_be_cleared(self):
+        for name in self.model_fields_set - {"description"}:
+            if getattr(self, name) is None:
+                raise ValueError(f"{to_camel(name)} can't be null")
+        return self
 
 
 class StatusChange(CamelModel):
@@ -195,3 +219,56 @@ def set_moment_status(
     if not rows:
         raise HTTPException(404, "Moment not found")
     return get_record(db, rows[0]["id"])
+
+
+@router.patch("/{moment_id}", response_model=MomentRecord, response_model_exclude_none=True)
+def edit_moment(
+    moment_id: UUID,
+    body: MomentEdit,
+    profile: dict = Depends(get_current_profile),
+    db: Client = Depends(get_db),
+):
+    """The student who logged a moment edits it. A pending moment stays pending. A
+    confirmed or declined one goes back to pending, so the professor reviews the new version."""
+    # Filtering by student_id means only that student can edit it. Anyone else gets
+    # the same 404 as a missing id, so moment ids can't be probed.
+    rows = (
+        db.table("moments")
+        .select("id, course_id, voucher_id, type, title, description, occurred_on, status")
+        .eq("id", str(moment_id))
+        .eq("student_id", profile["id"])
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(404, "Moment not found")
+    current = rows[0]
+
+    sent = body.model_dump(exclude_unset=True)
+    new = {}
+    if "title" in sent:
+        new["title"] = body.title
+    if "type" in sent:
+        new["type"] = body.type
+    if "date" in sent:
+        new["occurred_on"] = body.date.isoformat()
+    if "description" in sent:
+        new["description"] = (body.description or "").strip() or None
+    if "course_code" in sent:
+        day = body.date or date.fromisoformat(current["occurred_on"])
+        new["course_id"] = find_or_create_course(db, profile["id"], body.course_code, day)
+    if "professor_email" in sent:
+        new["voucher_id"] = find_professor_id(db, body.professor_email)
+
+    # Only real changes count, so saving the form unchanged doesn't undo a confirmation
+    changes = {column: value for column, value in new.items() if value != current[column]}
+    if not changes:
+        return get_record(db, current["id"])
+
+    # The professor approved (or declined) the old version, not this one
+    if current["status"] != "pending":
+        changes["status"] = "pending"
+        changes["confirmed_at"] = None
+
+    db.table("moments").update(changes).eq("id", current["id"]).eq("student_id", profile["id"]).execute()
+    return get_record(db, current["id"])

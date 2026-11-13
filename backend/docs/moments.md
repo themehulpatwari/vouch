@@ -2,12 +2,13 @@
 
 Docs for `routes/moments.py`. A moment is a vouch request: a student logs something they did and asks a professor to confirm it. Moments are stored per profile, so they're still there after signing out and back in, and on any browser.
 
-Each endpoint replaces one function in `frontend/lib/data/moments.ts`, which keeps moments in localStorage until these are wired in:
+Each endpoint backs one function in `frontend/lib/data/moments.ts`:
 
 | Frontend function | Endpoint |
 | --- | --- |
 | `useMomentsFor(email, as)` | `GET /api/moments?as=student\|professor` |
 | `createVouchRequest(student, input)` | `POST /api/moments` |
+| (not built yet) | `PATCH /api/moments/{id}` |
 | `setMomentStatus(id, status)` | `PATCH /api/moments/{id}/status` |
 
 Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types.ts`:
@@ -108,6 +109,43 @@ Errors:
 - 422 if a field is missing, blank, too long, or `type` or `date` is invalid. `detail` is then a list of field errors, not a string, so `apiFetch()` reports it as "Unprocessable Entity". Check the fields in the form before sending.
 
 The 400 messages are written to show to the student as-is.
+
+## PATCH /api/moments/{id}
+
+The student who logged a moment edits it. Send only the fields that change.
+
+In the frontend: ``apiFetch<MomentRecord>(`/api/moments/${id}`, { method: "PATCH", body: JSON.stringify(changes) })``.
+
+Request (any subset of these fields):
+```json
+{
+  "title": "Final Project Presentation (updated)",
+  "type": "presentation",
+  "courseCode": "CS 320",
+  "date": "2026-10-07",
+  "description": "Presented our auth design and the demo.",
+  "professorEmail": "marius@umass.edu"
+}
+```
+
+- The fields and limits are the same as `POST /api/moments`.
+- `description: null` or `""` clears the description. The other fields can't be `null`.
+- A new `courseCode` is matched or added the same way as when logging a moment.
+- A new `professorEmail` sends the moment to that professor instead. The previous professor no longer sees it.
+
+What happens to `status`:
+- `pending` stays `pending`. The student can edit as often as they like before the professor acts.
+- `confirmed` or `declined` goes back to `pending`, so the professor reviews the new version. The confirmation is cleared.
+- Sending values that match what's already saved (or an empty body) changes nothing, so it doesn't undo a confirmation.
+
+Response: the moment after the edit (shape above).
+
+Errors:
+- 400 `Use the professor's @umass.edu email.` if `professorEmail` is on another domain
+- 400 `<email> isn't a professor on Vouch yet.` if no approved professor has that email
+- 401, 403, 503: see above
+- 404 `Moment not found` if there's no such moment or the caller isn't the student who logged it (the same answer either way, so ids can't be probed)
+- 422 if a field is invalid, too long, blank, or `null` (other than `description`), or `id` isn't a UUID
 
 ## PATCH /api/moments/{id}/status
 
