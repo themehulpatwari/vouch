@@ -33,7 +33,13 @@ export function MomentsList() {
         {moments.length > 0 ? (
           <div className="flex flex-col gap-2">
             {moments.map((moment) => (
-              <MomentRow key={moment.id} moment={moment} professorName={moment.professorName} />
+              <MomentRow
+                key={moment.id}
+                moment={moment}
+                href={`/student/moments/${moment.id}`}
+                person={moment.professorName && `Prof. ${moment.professorName}`}
+                commentCount={moment.commentCount}
+              />
             ))}
           </div>
         ) : (

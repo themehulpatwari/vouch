@@ -1,7 +1,8 @@
 "use client";
 
-import { CircleX, Eye } from "lucide-react";
+import { CircleX } from "lucide-react";
 
+import { CommentCount } from "@/components/domain/CommentCount";
 import { Button } from "@/components/ui/Button";
 import { IconTile } from "@/components/ui/IconTile";
 import { ListRow } from "@/components/ui/ListRow";
@@ -18,12 +19,21 @@ type ConfirmationRowProps = {
   item: PendingConfirmation;
   onConfirm: (item: PendingConfirmation) => void;
   onDecline: (item: PendingConfirmation) => void;
-  detailsHref: string;
+  /** The moment's page (with its comments). The whole row links there. */
+  href: string;
+  commentCount?: number;
   /** Plays the exit animation before the parent removes the row */
   leaving?: boolean;
 };
 
-export function ConfirmationRow({ item, onConfirm, onDecline, detailsHref, leaving = false }: ConfirmationRowProps) {
+export function ConfirmationRow({
+  item,
+  onConfirm,
+  onDecline,
+  href,
+  commentCount = 0,
+  leaving = false,
+}: ConfirmationRowProps) {
   const { icon, color } = MOMENT_TYPES[item.type];
   const description = `${item.title} by ${item.studentName}`;
 
@@ -40,11 +50,13 @@ export function ConfirmationRow({ item, onConfirm, onDecline, detailsHref, leavi
     >
       <div className={cn("min-h-0 pb-2", leaving && "overflow-hidden")}>
         <ListRow
+          href={href}
           leading={<IconTile icon={icon} color={color} />}
           title={item.title}
           meta={[`${item.studentName} • ${item.courseCode}`, formatDate(item.date)]}
           trailing={
             <div className="flex items-center gap-1">
+              <CommentCount count={commentCount} className="mr-1" />
               <Button
                 variant="success"
                 size="sm"
@@ -56,10 +68,7 @@ export function ConfirmationRow({ item, onConfirm, onDecline, detailsHref, leavi
               </Button>
               <Menu
                 label={`More actions for ${description}`}
-                items={[
-                  { label: "View details", icon: Eye, href: detailsHref },
-                  { label: "Decline", icon: CircleX, tone: "danger", onSelect: () => onDecline(item) },
-                ]}
+                items={[{ label: "Decline", icon: CircleX, tone: "danger", onSelect: () => onDecline(item) }]}
               />
             </div>
           }

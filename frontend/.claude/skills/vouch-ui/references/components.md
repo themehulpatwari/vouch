@@ -93,7 +93,7 @@ until `NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH` is configured; no local approval or 
 - Sizes: `sm` h-8, `md` h-10, `lg` h-11 (`rounded-row`), `icon` size-8
 
 ### ListRow
-The base for all rows: `rounded-row border border-glass-border bg-glass-subtle px-3 py-2.5`. On hover it lifts (`-translate-y-px bg-glass-strong shadow-glass`). Slots are `leading`, `title`, `meta` (string or array of lines), and `trailing`. With `href`, the whole row becomes a Link.
+The base for all rows: `rounded-row border border-glass-border bg-glass-subtle px-3 py-2.5`. On hover it lifts (`-translate-y-px bg-glass-strong shadow-glass`). Slots are `leading`, `title`, `meta` (string or array of lines), and `trailing`. With `href`, the whole row becomes a link: the title is a Link whose `::after` covers the row, and `trailing` sits above it (`relative z-10`), so buttons and menus there keep their own clicks while a badge lets clicks through. The row shows the focus ring when the link has keyboard focus.
 
 ### StatusBadge
 `rounded-full h-6 px-2.5 text-xs` pill with a leading dot and an inset white ring.
@@ -126,8 +126,9 @@ A `glass-strong rounded-full size-10` button. The bell tilts on hover. With `has
 ## Domain rows
 
 ### ConfirmationRow (client, professor "Pending Confirmations")
-A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} • {courseCode}` and the date). The trailing slot has a `success` "Confirm" button (sm) and a `Menu` (View details, Decline).
-- Props: `item`, `onConfirm`, `onDecline`, `detailsHref`, `leaving`.
+A ListRow linking to the moment's page, with a soft IconTile, the title, and two meta lines (`{studentName} • {courseCode}` and the date). The trailing slot has a `CommentCount`, a `success` "Confirm" button (sm), and a `Menu` (Decline).
+- Props: `item`, `onConfirm`, `onDecline`, `href` (the moment's page), `commentCount?`, `leaving`.
+- `usePendingReview(moments, loaded)` (same folder) holds the list's state: rows animating out, saving, and the Undo toast. The dashboard and the Pending Confirmations page both use it.
 - When `leaving`, the row slides right, fades, blurs, and collapses its height over `ROW_LEAVE_MS` (350ms, exported). The parent removes it after that.
 - The wrapper has `focus-within:z-10`, so an open menu stays above the rows below.
 - Rows carry their own `pb-2`, so the list uses `-mb-2` instead of `gap-2`.
@@ -137,5 +138,14 @@ A ListRow with a soft IconTile, the title, and two meta lines (`{studentName} �
 - Professor trailing: student and moment counts, stacked and right-aligned.
 - Student trailing: `pluralize(n, "moment")` above an `AvatarStack` of the course's vouchers, then a `ChevronRight` (`text-subtle`).
 
-### MomentRow (student "Recent Moments")
-`<MomentRow moment href? />` is a ListRow with a soft IconTile from `MOMENT_TYPES[moment.type]`, the title, a meta line `{courseCode} • {formatDate(date)}`, and a trailing `StatusBadge`. `moment` is the `Moment` type in `lib/types.ts`.
+### MomentRow (student "Recent Moments", student and professor moment lists)
+`<MomentRow moment href? person? commentCount? />` is a ListRow with a soft IconTile from `MOMENT_TYPES[moment.type]`, the title, a meta line `{courseCode} • {formatDate(date)} • {person}`, and a trailing `CommentCount` + `StatusBadge`. `moment` is the `Moment` type in `lib/types.ts`. `person` is whoever is on the other side ("Prof. Minea" for students, the student's name for professors).
+
+### CommentCount
+`<CommentCount count />` is a `MessageSquare` (14px) and the number (0 included), `h-7 rounded-full px-2 text-xs text-muted tabular-nums`, with "N comments" for screen readers. It looks the same on student and professor rows.
+
+### MomentReview (client, professor moment page)
+`<MomentReview moment />` goes at the bottom of the moment's Details card. Pending: `success` Confirm + `outline` Decline. Declined: a muted note and Confirm. Confirmed: nothing. Each change shows a Toast with Undo.
+
+### CommentThread (client, moment pages)
+`<CommentThread momentId currentEmail />` is a SectionCard with a moment's comments (oldest first, the user's own marked "You") and a box to add one. It keeps the moment's `commentCount` in the cached moments lists in step (`setCommentCount` in `lib/data/moments.ts`).
