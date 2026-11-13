@@ -1,0 +1,45 @@
+Claude Code chat log - Mehul Patwari
+Project: vouch (CS320)
+Date: 2026-11-12
+Branch: backend/comments-for-moments
+Task: comments on moments (database + backend)
+
+==============================================================================
+PROMPT 1 - database
+==============================================================================
+
+okay now for our first task, a professor and student should be able to comment on a moment so first task is to change database to be able to include comments from both users (student and professor). does this make sense, let me know if you have any doubts. we can discuss more about the plan as well
+
+Decisions (my answers to Claude's questions):
+1. lets do flat thread for the time being. 2. no, lets not do that right now, lets keep it simple and not allow edit or delete. 3. any status 4. yeah, drop it. 5. the current part is only modifying the database and the next part will be the actual backend
+
+What was done:
+- New migration backend/supabase/migrations/20261112000000_moment_comments.sql:
+  moment_comments table (id, moment_id, author_id, body, created_at), body
+  must be 1-1000 characters after trimming, index for reading a thread oldest
+  first, locked to the backend key like the other tables.
+- Dropped the unused moments.voucher_note column (checked first that no moment
+  had a value in it).
+- I ran the SQL in the Supabase SQL Editor myself. Claude then checked the live
+  database: the table exists, voucher_note is gone, blank comments and comments
+  on missing moments are rejected, and the public key can't read the table.
+
+==============================================================================
+PROMPT 2 - backend
+==============================================================================
+
+now the actual first task is to write the backend to support the comments. feel free to ask me any more doubts or questions
+
+Decisions: add a comment count to moments (yes), add the matching types to the
+frontend types file (yes).
+
+What was done:
+- backend/routes/comments.py: GET and POST /api/moments/{id}/comments. Only
+  the moment's student and professor can use them (anyone else gets 404).
+  Each comment comes back with authorRole (student or professor).
+- backend/routes/moments.py: every moment now includes commentCount.
+- backend/main.py: registered the comments router.
+- backend/docs/comments.md (new) and backend/docs/moments.md (commentCount).
+- frontend/lib/types.ts: CommentRecord type and commentCount on MomentRecord.
+- Checked against live data: reads, 404s and validation errors, then posted one
+  real comment, confirmed it showed up with commentCount 1, and deleted it.

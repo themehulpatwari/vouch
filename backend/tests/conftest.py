@@ -13,6 +13,10 @@ os.environ["SUPABASE_URL"] = "https://test.supabase.co"
 os.environ["SUPABASE_KEY"] = "test-key"
 os.environ["SUPABASE_SECRET_KEY"] = "test-secret-key"
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "umass.edu"
+# Blank, so tests never send real email even if backend/.env has Gmail keys.
+# tests/test_emails.py sets fake values per test with monkeypatch.
+for name in ("GMAIL_SENDER", "GMAIL_APP_PASSWORD", "ADMIN_EMAIL"):
+    os.environ[name] = ""
 
 from main import app
 

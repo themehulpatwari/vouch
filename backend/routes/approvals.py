@@ -6,12 +6,17 @@ Docs: docs/approvals.md
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from postgrest.exceptions import APIError
 from pydantic import BaseModel, Field
 from supabase import Client
 
 from db import get_db
+from emails import (
+    notify_admins_of_request,
+    notify_professor_of_approval,
+    notify_professor_of_rejection,
+)
 from routes.auth import UNIVERSITY_EMAIL_DOMAIN, get_current_user
 from routes.profiles import get_current_profile
 
@@ -51,8 +56,10 @@ def latest_request(db: Client, email: str) -> dict | None:
 
 
 @router.post("", status_code=201)
-def request_approval(body: ApprovalRequest, db: Client = Depends(get_db)):
-    """Public: a professor asks for access. No sign-in needed."""
+def request_approval(
+    body: ApprovalRequest, background_tasks: BackgroundTasks, db: Client = Depends(get_db)
+):
+    """Public: a professor asks for access. No sign-in needed. Emails the admins after responding."""
     email = body.email.strip().lower()
     if email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
         raise HTTPException(status_code=403, detail="A university email address is required")
@@ -82,6 +89,7 @@ def request_approval(body: ApprovalRequest, db: Client = Depends(get_db)):
         if error.code == UNIQUE_VIOLATION:
             raise HTTPException(status_code=409, detail="A request already exists for this email")
         raise
+    background_tasks.add_task(notify_admins_of_request, rows[0], db)
     return rows[0]
 
 
@@ -149,17 +157,26 @@ def _review(db: Client, approval_id: UUID, new_status: str, admin: dict) -> dict
 
 @router.post("/{approval_id}/approve")
 def approve(
-    approval_id: UUID, admin: dict = Depends(require_admin), db: Client = Depends(get_db)
+    approval_id: UUID,
+    background_tasks: BackgroundTasks,
+    admin: dict = Depends(require_admin),
+    db: Client = Depends(get_db),
 ):
     approval = _review(db, approval_id, "approved", admin)
     # If they haven't signed in yet there's no profile to update. The
     # profiles_apply_professor_approval trigger makes them a professor when they first sign in.
     db.table("profiles").update({"role": "professor"}).eq("email", approval["email"]).execute()
+    background_tasks.add_task(notify_professor_of_approval, approval)
     return {"approval": approval}
 
 
 @router.post("/{approval_id}/reject")
 def reject(
-    approval_id: UUID, admin: dict = Depends(require_admin), db: Client = Depends(get_db)
+    approval_id: UUID,
+    background_tasks: BackgroundTasks,
+    admin: dict = Depends(require_admin),
+    db: Client = Depends(get_db),
 ):
-    return {"approval": _review(db, approval_id, "rejected", admin)}
+    approval = _review(db, approval_id, "rejected", admin)
+    background_tasks.add_task(notify_professor_of_rejection, approval)
+    return {"approval": approval}
