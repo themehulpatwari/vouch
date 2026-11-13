@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CommentThread } from "@/components/domain/CommentThread";
+import { MomentAttachments } from "@/components/domain/MomentAttachments";
 import { MomentReview } from "@/components/domain/MomentReview";
 import { TopBar } from "@/components/layout/TopBar";
 import { buttonStyles } from "@/components/ui/Button";
@@ -117,6 +118,8 @@ export function MomentDetailView({ moment, as, currentEmail, backLink }: MomentD
               </div>
             )}
           </dl>
+
+          <MomentAttachments key={moment.id} moment={moment} editable={as === "student" && moment.status === "pending"} />
 
           {as === "professor" && <MomentReview moment={moment} />}
         </SectionCard>
