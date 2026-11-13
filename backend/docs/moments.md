@@ -2,13 +2,13 @@
 
 Docs for `routes/moments.py`. A moment is a vouch request: a student logs something they did and asks a professor to confirm it. Moments are stored per profile, so they're still there after signing out and back in, and on any browser.
 
-Each endpoint backs one function in `frontend/lib/data/moments.ts`:
+Each endpoint is called from one function in `frontend/lib/data/moments.ts` (editing is in `frontend/lib/moment-edit.ts`):
 
 | Frontend function | Endpoint |
 | --- | --- |
 | `useMomentsFor(email, as)` | `GET /api/moments?as=student\|professor` |
 | `createVouchRequest(student, input)` | `POST /api/moments` |
-| (not built yet) | `PATCH /api/moments/{id}` |
+| `editMoment(id, changes)` | `PATCH /api/moments/{id}` |
 | `setMomentStatus(id, status)` | `PATCH /api/moments/{id}/status` |
 
 Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types.ts`:

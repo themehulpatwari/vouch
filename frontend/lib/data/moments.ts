@@ -138,3 +138,15 @@ export async function setMomentStatus(id: string, status: MomentStatus) {
     throw error;
   }
 }
+
+/**
+ * Keeps a moment's commentCount in step with its thread, in every cached list that has it,
+ * so the count on a row is right after posting (or after loading newer comments).
+ */
+export function setCommentCount(id: string, count: number) {
+  for (const key of lists.keys()) {
+    if (read(key).moments.some((m) => m.id === id && m.commentCount !== count)) {
+      setMoments(key, (moments) => moments.map((m) => (m.id === id ? { ...m, commentCount: count } : m)));
+    }
+  }
+}

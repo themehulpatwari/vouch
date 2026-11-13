@@ -2,10 +2,12 @@
 
 import { ArrowLeft, FileText } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CommentThread } from "@/components/domain/CommentThread";
+import { MomentEditor } from "@/components/domain/MomentEditor";
+import { MomentReview } from "@/components/domain/MomentReview";
 import { TopBar } from "@/components/layout/TopBar";
 import { buttonStyles } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -25,7 +27,10 @@ const BACK: Record<Side, { href: string; label: string }> = {
   professor: { href: "/professor/dashboard", label: "Dashboard" },
 };
 
-/** One moment and its comment thread, for its student or the professor asked to vouch */
+/**
+ * One moment and its comment thread, for its student or the professor asked to vouch. The
+ * professor can also confirm or decline it here, and the student can edit it.
+ */
 export function MomentDetail({ id, as }: { id: string; as: Side }) {
   const user = useCurrentUser();
   const { moments, loaded, error } = useMoments(user.email, as);
@@ -72,7 +77,10 @@ type MomentDetailViewProps = {
 };
 
 /** The loaded moment's details and comments */
-export function MomentDetailView({ moment, as, currentEmail, backLink }: MomentDetailViewProps) {
+export function MomentDetailView({ moment: cached, as, currentEmail, backLink }: MomentDetailViewProps) {
+  // A student's saved edit shows right away, until the shared list reloads with it
+  const [edited, setEdited] = useState<{ from: MomentRecord; saved: MomentRecord } | null>(null);
+  const moment = edited?.from === cached ? edited.saved : cached;
   const { icon, color, label } = MOMENT_TYPES[moment.type];
   const otherParty =
     as === "student"
@@ -113,6 +121,9 @@ export function MomentDetailView({ moment, as, currentEmail, backLink }: MomentD
               </div>
             )}
           </dl>
+
+          {as === "professor" && <MomentReview moment={moment} />}
+          {as === "student" && <MomentEditor moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
         </SectionCard>
 
         <CommentThread

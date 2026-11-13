@@ -154,7 +154,7 @@ def test_approve_marks_reviewed_and_promotes_profile():
 def test_reject_does_not_touch_profile():
     tables = tables_db("profiles", "professor_approvals")
     review = tables["professor_approvals"].update.return_value.eq.return_value.eq.return_value
-    review.execute.return_value.data = [{"id": APPROVAL_ID, "status": "rejected"}]
+    review.execute.return_value.data = [{"id": APPROVAL_ID, "email": PROF_EMAIL, "status": "rejected"}]
     login(ADMIN)
     assert client.post(f"/approvals/{APPROVAL_ID}/reject").status_code == 200
     tables["profiles"].update.assert_not_called()

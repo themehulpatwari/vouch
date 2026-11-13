@@ -109,7 +109,12 @@ export function StudentDashboard() {
           {moments.length > 0 ? (
             <div className="flex flex-col gap-2">
               {moments.slice(0, VISIBLE_MOMENTS).map((moment) => (
-                <MomentRow key={moment.id} moment={moment} href="/student/moments" />
+                <MomentRow
+                  key={moment.id}
+                  moment={moment}
+                  href={`/student/moments/${moment.id}`}
+                  commentCount={moment.commentCount}
+                />
               ))}
             </div>
           ) : (
