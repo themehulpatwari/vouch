@@ -1,8 +1,8 @@
-
-from unittest.mock import MagicMock
-from routes.courses import find_or_create_course, term_for
 from routes.moments import to_record
 from routes.profiles import get_current_profile
+from unittest.mock import MagicMock
+from routes.courses import find_or_create_course, term_for
+
 from fastapi.testclient import TestClient
 from db import get_db
 from main import app
@@ -107,6 +107,12 @@ def test_patch_rejects_bad_status_and_bad_id():
     assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "draft"}).status_code == 422
     assert client.patch("/api/moments/not-a-uuid/status", json={"status": "confirmed"}).status_code == 422
 
+def test_edit_changes_only_the_sent_fields():
+    db, update = edit_db()
+    login(db)
+    res = client.patch(f"/api/moments/{MOMENT_ID}", json={"title": " New title "})
+    assert res.status_code == 200
+    assert update.call_args.args[0] == {"title": "New title"}
 
 
 def test_to_record_names_fall_back_to_email():
@@ -124,3 +130,45 @@ def test_find_or_create_course_reuses_or_creates():
     tables["courses"].insert.return_value.execute.return_value.data = [{"id": "c2"}]
     assert find_or_create_course(db, "student-1", "math 131", date(2026, 10, 1)) == "c2"
     assert tables["courses"].insert.call_args.args[0]["code"] == "MATH 131"
+
+
+def edit_db(status="pending", found=True):
+    current = {"id": MOMENT_ID,
+        "course_id": "c1",
+        "voucher_id": "prof-1",
+        "type": "presentation",
+        "title": "Demo day",
+        "description": None,
+        "occurred_on": "2026-10-01",
+        "status": status,
+    }
+    db = MagicMock()
+    moments = db.table.return_value
+    moments.select.return_value.eq.return_value.eq.return_value.execute.return_value.data = [current] if found else []
+    moments.select.return_value.eq.return_value.execute.return_value.data = [ROW]
+    return db, moments.update;
+
+def test_edit_confirmed_moment_goes_back_to_pending():
+    db, update = edit_db(status="confirmed")
+    login(db)
+    client.patch(f"/api/moments/{MOMENT_ID}", json={"title": "New title"})
+    assert update.call_args.args[0]["status"] == "pending"
+    assert update.call_args.args[0]["confirmed_at"] is None
+
+def test_edit_with_no_real_change_does_not_update():
+    db, update = edit_db(status="confirmed")
+    login(db)
+    res = client.patch(f"/api/moments/{MOMENT_ID}", json={"title": "Demo day"})
+    assert res.status_code == 200
+    update.assert_not_called()
+def test_edit_someone_elses_moment_is_404():
+    db, _ = edit_db(found=False)
+    login(db)
+    assert client.patch(f"/api/moments/{MOMENT_ID}", json={"title": "x"}).status_code == 404
+def test_edit_rejects_null_title():
+    db, _ = edit_db()
+    login(db)
+    assert client.patch(f"/api/moments/{MOMENT_ID}", json={"title": None}).status_code == 422
+def test_to_record_comment_count():
+    assert to_record(ROW)["comment_count"] == 0
+    assert to_record({**ROW, "comments": [{"count": 3}]})["comment_count"] == 3
