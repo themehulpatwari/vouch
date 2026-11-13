@@ -23,6 +23,9 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
 
 const ROLE_LABELS = { student: "Student", professor: "Professor" } as const;
 
+/** How often an open thread checks for new comments, while the tab is visible */
+const REFRESH_MS = 3_000;
+
 type CommentThreadProps = {
   momentId: string;
   /** The signed-in user's email, to mark their own comments "You" */
@@ -41,18 +44,43 @@ export function CommentThread({ momentId, currentEmail, className }: CommentThre
 
   useEffect(() => {
     let cancelled = false;
-    getComments(momentId)
-      .then((loaded) => {
-        if (cancelled) return;
-        setComments(loaded);
-        // The other side may have commented since the moments list loaded
-        setCommentCount(momentId, loaded.length);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setLoadError(errorMessage(error));
-      });
+
+    function load(refresh: boolean) {
+      getComments(momentId)
+        .then((loaded) => {
+          if (cancelled) return;
+          setComments((current) => {
+            const ids = new Set(loaded.map((c) => c.id));
+            // Keep any comment posted while this was loading, so it doesn't blink out
+            const posted = (current ?? []).filter((c) => !ids.has(c.id));
+            // Nothing new: keep the same list, so a quiet refresh doesn't re-render
+            if (current && posted.length === 0 && current.length === loaded.length) return current;
+            return [...loaded, ...posted];
+          });
+          // The other side may have commented since the moments list loaded
+          setCommentCount(momentId, loaded.length);
+        })
+        .catch((error: unknown) => {
+          // A failed refresh keeps the comments already shown
+          if (!cancelled && !refresh) setLoadError(errorMessage(error));
+        });
+    }
+
+    load(false);
+    // While both people have the moment open, each sees the other's replies within a few
+    // seconds. Skipped while the tab is hidden, and caught up as soon as it's back.
+    const visible = () => document.visibilityState === "visible";
+    const timer = setInterval(() => {
+      if (visible()) load(true);
+    }, REFRESH_MS);
+    const onVisible = () => {
+      if (visible()) load(true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [momentId, attempt]);
 

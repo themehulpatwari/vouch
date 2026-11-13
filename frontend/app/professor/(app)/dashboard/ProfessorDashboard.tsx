@@ -1,11 +1,12 @@
 "use client";
 
 import { BookOpen, Check, CircleCheckBig, Clock, CloudOff, FileText, SearchX, Users } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
-import { ConfirmationRow, ROW_LEAVE_MS } from "@/components/domain/ConfirmationRow";
+import { ConfirmationRow } from "@/components/domain/ConfirmationRow";
 import { CourseRow } from "@/components/domain/CourseRow";
+import { usePendingReview } from "@/components/domain/usePendingReview";
 import { TopBar } from "@/components/layout/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,9 +16,8 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatCard } from "@/components/ui/StatCard";
 import { Toast } from "@/components/ui/Toast";
 import { ViewAllLink } from "@/components/ui/ViewAllLink";
-import { setMomentStatus, useMoments } from "@/lib/data/moments";
-import { errorMessage } from "@/lib/format";
-import type { Course, PendingConfirmation } from "@/lib/types";
+import { useMoments } from "@/lib/data/moments";
+import type { Course } from "@/lib/types";
 
 const VISIBLE_PENDING = 4;
 
@@ -33,8 +33,6 @@ function rise(order: number) {
 const courses: Course[] = [];
 const letterRequests = 0;
 
-type ToastState = { id: number; message: string; undo?: () => void };
-
 export function ProfessorDashboard() {
   const user = useCurrentUser();
   const lastName = user.name.split(" ").at(-1);
@@ -44,65 +42,8 @@ export function ProfessorDashboard() {
   const studentCount = new Set(mine.map((m) => m.studentEmail)).size;
   // Read live from the list (not the pending copy), so new comments show up on the rows
   const commentCounts = new Map(mine.map((m) => [m.id, m.commentCount]));
-  // Pending is copied once it loads, because the list animates rows out before removing them
-  const [pending, setPending] = useState<PendingConfirmation[]>([]);
-  const [seeded, setSeeded] = useState(false);
-  if (loaded && !seeded) {
-    setSeeded(true);
-    setPending(mine.filter((m) => m.status === "pending"));
-  }
-  const [leavingIds, setLeavingIds] = useState<string[]>([]);
+  const { pending, leavingIds, pendingCount, resolve, toast, dismissToast } = usePendingReview(mine, loaded);
   const [query, setQuery] = useState("");
-  const [toast, setToast] = useState<ToastState | null>(null);
-  const removalTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
-  function resolve(item: PendingConfirmation, action: "confirm" | "decline") {
-    const index = pending.findIndex((p) => p.id === item.id);
-
-    // Puts the row back where it was, e.g. on Undo or when saving fails
-    function restore() {
-      clearTimeout(removalTimers.current.get(item.id));
-      removalTimers.current.delete(item.id);
-      setPending((list) => {
-        const rest = list.filter((p) => p.id !== item.id);
-        return [...rest.slice(0, index), item, ...rest.slice(index)];
-      });
-      setLeavingIds((ids) => ids.filter((id) => id !== item.id));
-    }
-
-    function save(status: "confirmed" | "declined" | "pending") {
-      setMomentStatus(item.id, status).catch((e: unknown) => {
-        if (status !== "pending") restore();
-        setToast({ id: Date.now(), message: `Couldn't save: ${errorMessage(e)}` });
-      });
-    }
-
-    save(action === "confirm" ? "confirmed" : "declined");
-
-    setLeavingIds((ids) => [...ids, item.id]);
-    removalTimers.current.set(
-      item.id,
-      setTimeout(() => {
-        removalTimers.current.delete(item.id);
-        setPending((list) => list.filter((p) => p.id !== item.id));
-        setLeavingIds((ids) => ids.filter((id) => id !== item.id));
-      }, ROW_LEAVE_MS),
-    );
-
-    setToast({
-      id: Date.now(),
-      message:
-        action === "confirm"
-          ? `Confirmed ${item.studentName}'s “${item.title}”`
-          : `Declined ${item.studentName}'s “${item.title}”`,
-      undo: () => {
-        save("pending");
-        // Undo can land before the collapse finishes, so restore also stops the pending removal
-        restore();
-        setToast(null);
-      },
-    });
-  }
 
   const q = query.trim().toLowerCase();
   const matches = (...fields: string[]) => !q || fields.some((f) => f.toLowerCase().includes(q));
@@ -110,7 +51,6 @@ export function ProfessorDashboard() {
     .filter((p) => matches(p.title, p.studentName, p.courseCode))
     .slice(0, VISIBLE_PENDING);
   const visibleCourses = courses.filter((c) => matches(c.code, c.name));
-  const pendingCount = pending.length - leavingIds.length;
 
   return (
     <>
@@ -200,7 +140,7 @@ export function ProfessorDashboard() {
                   key={item.id}
                   item={item}
                   leaving={leavingIds.includes(item.id)}
-                  commentsHref={`/professor/moments/${item.id}`}
+                  href={`/professor/moments/${item.id}`}
                   commentCount={commentCounts.get(item.id)}
                   onConfirm={(i) => resolve(i, "confirm")}
                   onDecline={(i) => resolve(i, "decline")}
@@ -283,7 +223,7 @@ export function ProfessorDashboard() {
           key={toast.id}
           message={toast.message}
           action={toast.undo && { label: "Undo", onClick: toast.undo }}
-          onDismiss={() => setToast(null)}
+          onDismiss={dismissToast}
         />
       )}
     </>

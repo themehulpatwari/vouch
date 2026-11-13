@@ -21,15 +21,12 @@ PROMPT 2 - scope
 
 we need to integrate such that users can comment and things are working end to end. everything else in your scope is fine. do we need a comment count honestly? thats like my main question here. 3. i dont get the third question. 4. out of scope here. 5. i will run it myself. 6. yes work on the branch we are on.
 
-
 What was done:
 - Student moment rows (dashboard and Moments page) now open that moment's page.
   The professor dashboard's "View details" now opens the moment instead of the
   empty Pending page.
 - Found the backend crashed on startup: the attachments route needs
   python-multipart, which wasn't in backend/requirements.txt. Added it.
-- Noted an unrelated failing test from the admin approval work
-  (test_approvals.py::test_reject_does_not_touch_profile) and left it alone.
 
 ==============================================================================
 PROMPT 3 - professor access and comment count
@@ -46,7 +43,7 @@ What was done:
 - Comment count on every moment row (shown when above 0), for both roles.
 - Posting a comment, or opening a thread, updates the count in the cached
   moment lists, so rows are right without a reload.
-- Updated the vouch-ui component docs. Lint, typecheck, tests and build pass.
+- Updated the vouch-ui component docs.
 
 ==============================================================================
 PROMPT 4 - same comment count on both sides
@@ -62,3 +59,42 @@ What was done:
 - Size: checked both dashboards. They use the same grid, cards and spacing. The
   professor's rows look bigger because they have two meta lines and a Confirm
   button, and the empty Courses card is tall. No change made.
+
+==============================================================================
+PROMPT 5 - confirm from more places, clickable rows, comment refresh
+==============================================================================
+
+we will work on following: we will do 1, lets not do 2 (doesnt hurt at all) 3. lets remove that. the last thing i want to work on is that currently the professor can only confirm from dashboard but i dont want that to be the only case, they should be able to confirm from all places where it makes sense for them being able to confirm. also right now the pending moment on dashboard goes to the moment when clicked on comment but the professor should be able to go to moment just by clicking like it is the pending comment.
+
+Decision (my answer to Claude's question): a declined moment can still be
+confirmed from its page; a confirmed one stays confirmed.
+
+What was done:
+- Professor can confirm or decline from the dashboard, the Pending
+  Confirmations page (now every pending moment with Confirm/Decline and Undo),
+  and the moment's own page (pending: Confirm + Decline; declined: Confirm).
+  The dashboard's confirm/undo logic moved into a shared hook both lists use.
+- Whole rows are clickable: clicking a pending row opens the moment, while
+  Confirm and the menu still work. The comment count on the professor rows is
+  now plain, like the student's.
+- The comment thread reloads when you come back to the tab, so replies show up
+  without a page reload.
+- Removed an out-of-date note in backend/docs/moments.md.
+
+==============================================================================
+PROMPT 6 - live comments while both are on the page
+==============================================================================
+
+so, the message appears on tab change. but what if i am on the page and user comments and the other person is on same page
+
+What was done:
+- Supabase Realtime isn't an option without opening the tables to the browser
+  (they're locked to the backend key), and a push channel from the backend
+  would be new infrastructure. Went with polling instead.
+- An open comment thread checks for new comments every few seconds while the
+  tab is visible, pauses when it's hidden, and catches up right away when you
+  come back. A refresh with nothing new doesn't re-render.
+
+Follow-ups:
+- Asked whether the refresh is visible: it isn't. Only a new comment shows up.
+- "reduce check time to much lower": lowered from 10 seconds to 3.

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CommentThread } from "@/components/domain/CommentThread";
+import { MomentReview } from "@/components/domain/MomentReview";
 import { TopBar } from "@/components/layout/TopBar";
 import { buttonStyles } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -25,7 +26,10 @@ const BACK: Record<Side, { href: string; label: string }> = {
   professor: { href: "/professor/dashboard", label: "Dashboard" },
 };
 
-/** One moment and its comment thread, for its student or the professor asked to vouch */
+/**
+ * One moment and its comment thread, for its student or the professor asked to vouch. The
+ * professor can also confirm or decline it here.
+ */
 export function MomentDetail({ id, as }: { id: string; as: Side }) {
   const user = useCurrentUser();
   const { moments, loaded, error } = useMoments(user.email, as);
@@ -113,6 +117,8 @@ export function MomentDetailView({ moment, as, currentEmail, backLink }: MomentD
               </div>
             )}
           </dl>
+
+          {as === "professor" && <MomentReview moment={moment} />}
         </SectionCard>
 
         <CommentThread

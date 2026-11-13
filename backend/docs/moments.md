@@ -2,7 +2,7 @@
 
 Docs for `routes/moments.py`. A moment is a vouch request: a student logs something they did and asks a professor to confirm it. Moments are stored per profile, so they're still there after signing out and back in, and on any browser.
 
-Each endpoint replaces one function in `frontend/lib/data/moments.ts`, which keeps moments in localStorage until these are wired in:
+Each endpoint is called from one function in `frontend/lib/data/moments.ts`:
 
 | Frontend function | Endpoint |
 | --- | --- |

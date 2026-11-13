@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleX, Clock } from "lucide-react";
+import { CircleCheck, CircleX } from "lucide-react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { MomentRow } from "@/components/domain/MomentRow";
@@ -9,16 +9,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { useMoments } from "@/lib/data/moments";
-import type { MomentStatus } from "@/lib/types";
 
 // Looked up here, not passed in, because icons can't cross from the server page
 const SECTIONS = {
-  pending: {
-    title: "Waiting for you",
-    icon: Clock,
-    color: "amber",
-    empty: "No moments are waiting for you to confirm.",
-  },
   confirmed: {
     title: "Confirmed",
     icon: CircleCheck,
@@ -37,12 +30,13 @@ type ProfessorMomentsListProps = {
   title: string;
   subtitle: string;
   /** One card per status, in this order. Every card but the first is hidden while empty. */
-  statuses: MomentStatus[];
+  statuses: (keyof typeof SECTIONS)[];
 };
 
 /**
- * The vouch requests sent to the signed-in professor, by status. Each row opens the moment,
- * where the professor and student comment whatever its status.
+ * The reviewed vouch requests sent to the signed-in professor, by status. Each row opens the
+ * moment, where the professor and student can still comment (and a declined one can be confirmed).
+ * Pending ones have their own page with Confirm buttons (pending/PendingConfirmations.tsx).
  */
 export function ProfessorMomentsList({ title, subtitle, statuses }: ProfessorMomentsListProps) {
   const user = useCurrentUser();
