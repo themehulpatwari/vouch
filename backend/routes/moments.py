@@ -91,6 +91,29 @@ def get_record(db: Client, moment_id: str) -> dict:
     return to_record(row)
 
 
+def find_professor_id(db: Client, email: str) -> str:
+    """Profile id of the approved professor with this university email.
+
+    Raises 400 with a message the frontend shows as-is if the email is on another
+    domain, or no professor has it.
+    """
+    email = email.lower()
+    if email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
+        raise HTTPException(400, f"Use the professor's @{UNIVERSITY_EMAIL_DOMAIN} email.")
+
+    professors = (
+        db.table("profiles")
+        .select("id")
+        .eq("email", email)
+        .eq("role", "professor")
+        .execute()
+        .data
+    )
+    if not professors:
+        raise HTTPException(400, f"{email} isn't a professor on Vouch yet.")
+    return professors[0]["id"]
+
+
 @router.get("", response_model=list[MomentRecord], response_model_exclude_none=True)
 def list_moments(
     as_: Literal["student", "professor"] = Query("student", alias="as"),
@@ -124,21 +147,7 @@ def log_moment(
     db: Client = Depends(get_db),
 ):
     """Log a moment and ask a professor to confirm it. It starts out pending."""
-    professor_email = body.professor_email.lower()
-    if professor_email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
-        raise HTTPException(400, f"Use the professor's @{UNIVERSITY_EMAIL_DOMAIN} email.")
-
-    professors = (
-        db.table("profiles")
-        .select("id")
-        .eq("email", professor_email)
-        .eq("role", "professor")
-        .execute()
-        .data
-    )
-    if not professors:
-        raise HTTPException(400, f"{professor_email} isn't a professor on Vouch yet.")
-
+    voucher_id = find_professor_id(db, body.professor_email)
     course_id = find_or_create_course(db, profile["id"], body.course_code, body.date)
     row = (
         db.table("moments")
@@ -146,7 +155,7 @@ def log_moment(
             {
                 "student_id": profile["id"],
                 "course_id": course_id,
-                "voucher_id": professors[0]["id"],
+                "voucher_id": voucher_id,
                 "type": body.type,
                 "title": body.title,
                 "description": (body.description or "").strip() or None,
