@@ -31,7 +31,7 @@ Login pages sit outside `(app)`, so they don't get the sidebar. They must still 
 | Below button | Don't have an account? **Sign up** (accent link) | **Forgot password?** (accent link, centered), then "Don't have an account? **Contact your department.**" |
 | Illustration bubbles | document, graduation cap, checkbox | document, star |
 
-The form order is: title, helper text, GoogleButton, Divider "or", Email, Password, then a primary Button "Sign In" (full width), then the footer links. Use `gap-4` between fields and `mb-6` after the helper text.
+Built as `<SignInForm role />`. The form order is: title, helper text, GoogleButton, Divider "or", Email, Password, then a primary Button "Sign In" (full width), then the footer links. The same panel switches to sign-up (students) and forgot-password. The logout and reset-password pages reuse AuthLayout with `SignOutPanel` / `ResetPasswordForm`. Use `gap-4` between fields and `mb-6` after the helper text.
 
 ## Dashboards (shared skeleton)
 
@@ -71,5 +71,6 @@ Interactions on the professor dashboard (reuse these patterns):
 - Right: **Your Courses** (View all), CourseRows with student and moment counts.
 
 ## Empty / loading states
+- Session check: `AuthGate` (inside `AppShell`) shows a dashboard-shaped skeleton until `GET /auth/me` answers, a wrong-domain card on 403, and a retry card if the server can't be reached.
 - Loading: skeleton blocks shaped like the final rows (`bg-glass-subtle border border-glass-border animate-pulse rounded-row h-14`), not spinners.
 - Empty section: a centered IconTile (`md`, the section's main color), a `text-sm font-medium` line, and a `text-xs text-muted` hint, plus a primary or link CTA when the user can act ("Log your first moment").
