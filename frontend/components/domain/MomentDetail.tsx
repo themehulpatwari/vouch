@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CommentThread } from "@/components/domain/CommentThread";
+import { MomentAttachments } from "@/components/domain/MomentAttachments";
 import { MomentEditor } from "@/components/domain/MomentEditor";
 import { MomentReview } from "@/components/domain/MomentReview";
 import { TopBar } from "@/components/layout/TopBar";
@@ -92,39 +93,50 @@ export function MomentDetailView({ moment: cached, as, currentEmail, backLink }:
       <TopBar title={moment.title} subtitle={`${moment.courseCode} • ${formatDate(moment.date)}`} actions={backLink} />
 
       <div className="grid max-w-5xl grid-cols-1 gap-5 xl:grid-cols-[1fr_1.3fr]">
-        <SectionCard title="Details" className="h-fit animate-rise motion-reduce:animate-none">
-          <div className="flex items-center gap-3">
-            <IconTile icon={icon} color={color} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-fg">{label}</p>
-              <p className="text-xs text-muted">{formatDate(moment.date)}</p>
-            </div>
-            <StatusBadge status={moment.status} />
-          </div>
-
-          <dl className="mt-5 flex flex-col gap-4 text-sm">
-            <div>
-              <dt className="text-xs font-medium text-muted">Course</dt>
-              <dd className="mt-0.5 text-fg">{moment.courseCode}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">{otherParty.heading}</dt>
-              <dd className="mt-0.5 text-fg">{otherParty.name}</dd>
-              {otherParty.email && <dd className="text-xs text-muted">{otherParty.email}</dd>}
-            </div>
-            {moment.description && (
-              <div>
-                <dt className="text-xs font-medium text-muted">Description</dt>
-                <dd className="mt-0.5 whitespace-pre-wrap text-fg-secondary [overflow-wrap:anywhere]">
-                  {moment.description}
-                </dd>
+        {/* Not animated itself: the glass cards inside it rise on their own */}
+        <div className="flex h-fit flex-col gap-5">
+          <SectionCard title="Details" className="animate-rise motion-reduce:animate-none">
+            <div className="flex items-center gap-3">
+              <IconTile icon={icon} color={color} />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-fg">{label}</p>
+                <p className="text-xs text-muted">{formatDate(moment.date)}</p>
               </div>
-            )}
-          </dl>
+              <StatusBadge status={moment.status} />
+            </div>
 
-          {as === "professor" && <MomentReview moment={moment} />}
-          {as === "student" && <MomentEditor moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
-        </SectionCard>
+            <dl className="mt-5 flex flex-col gap-4 text-sm">
+              <div>
+                <dt className="text-xs font-medium text-muted">Course</dt>
+                <dd className="mt-0.5 text-fg">{moment.courseCode}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">{otherParty.heading}</dt>
+                <dd className="mt-0.5 text-fg">{otherParty.name}</dd>
+                {otherParty.email && <dd className="text-xs text-muted">{otherParty.email}</dd>}
+              </div>
+              {moment.description && (
+                <div>
+                  <dt className="text-xs font-medium text-muted">Description</dt>
+                  <dd className="mt-0.5 whitespace-pre-wrap text-fg-secondary [overflow-wrap:anywhere]">
+                    {moment.description}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {as === "professor" && <MomentReview moment={moment} />}
+            {as === "student" && <MomentEditor moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
+          </SectionCard>
+
+          <MomentAttachments
+            momentId={moment.id}
+            status={moment.status}
+            editable={as === "student"}
+            reviewer={moment.professorName ? `Prof. ${moment.professorName}` : undefined}
+            className="animate-rise [animation-delay:140ms] motion-reduce:animate-none"
+          />
+        </div>
 
         <CommentThread
           momentId={moment.id}

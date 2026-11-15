@@ -48,6 +48,18 @@ export type CommentRecord = {
   authorRole?: Role;
 };
 
+/** A photo or short video the student attached to a moment */
+export type AttachmentRecord = {
+  id: string;
+  fileName: string;
+  mimeType: "image/png" | "image/jpeg" | "video/mp4";
+  sizeBytes: number;
+  /** ISO timestamp */
+  createdAt: string;
+  /** Signed link that works for an hour. Never store it; list the attachments again instead. */
+  url?: string;
+};
+
 /** A course in the student's list, with the professors who vouch for their moments in it */
 export type StudentCourse = Pick<Course, "id" | "code" | "name" | "term" | "momentCount"> & {
   vouchers: { name: string; src?: string }[];

@@ -48,8 +48,17 @@ A fixed `-z-10` layer: the `.aurora` class in `globals.css` holding three `.auro
 ### PlaceholderPage
 `<PlaceholderPage title subtitle />` is a TopBar plus a "Coming soon" EmptyState in an animated Card. Every sidebar route gets one until it's built.
 
-### AuthLayout (⬜ not built)
-Should follow the landing page (`app/page.tsx`): an aurora background, a glass form panel `glass rounded-panel shadow-glass p-10 w-[440px]`, and a large headline + subtext + `<Logo />` on the left. Inputs use `glass-strong rounded-control`.
+### AuthLayout
+`<AuthLayout role>{panel}</AuthLayout>`. Sets `data-role` and the aurora itself. Left: `<Logo />` plus the role's headline, subtext, and vivid IconTile "bubbles" (copy is inside AuthLayout). The panel content starts with `<AuthPanelHeader title helper />`. Right: glass panel `glass rounded-panel shadow-glass p-10 max-w-[440px]` (animated on the panel itself). A "Choose a different role" link goes back to `/`. Future inputs use `glass-strong rounded-control`.
+
+### GoogleButton / SignInForm
+`GoogleButton` (ui) is the outline `lg` full-width button with Google's G (`public/brand/google-g.svg`, a file so no brand hex lands in components) and a `pending` state. `SignInForm role` (auth) is the whole login panel: Google, email + password, sign-up, and forgot password, all through `lib/auth.ts`. It skips the login page if already signed in.
+
+### Input / Select / Textarea / PasswordInput / Divider / FormMessage
+Form fields take a `label` and optional `hint`, and use `glass-strong rounded-control`. `PasswordInput` adds a show/hide toggle. `Divider label="or"` is a hairline with a word. `FormMessage tone="error" | "info"` is the result line under a form.
+
+### AuthGate / useCurrentUser
+`AppShell` wraps its content in `AuthGate`, so every `(app)` page can call `useCurrentUser()` (client components only) for `{ id, email, name, avatarUrl }`. Signing out is a link to `/{role}/logout` (the Sidebar's Sign out entry), whose page does the sign-out.
 
 ---
 
@@ -149,3 +158,9 @@ A ListRow linking to the moment's page, with a soft IconTile, the title, and two
 
 ### CommentThread (client, moment pages)
 `<CommentThread momentId currentEmail />` is a SectionCard with a moment's comments (oldest first, the user's own marked "You") and a box to add one. It keeps the moment's `commentCount` in the cached moments lists in step (`setCommentCount` in `lib/data/moments.ts`).
+
+### MomentAttachments (client, moment pages)
+`<MomentAttachments momentId status editable reviewer? />` is a SectionCard (`Paperclip` title icon) under the Details card, holding a 2–3 column grid of `bg-glass-subtle` tiles: an image thumbnail (`next/image` with `unoptimized`, since the signed URLs expire hourly) or an inline `<video controls>`, then the file name, size, and an open-in-new-tab link. Both sides can view. With `editable` (the student) and a `pending` moment, the header gets an "Add files" button and each tile a remove ✕. Otherwise the student sees a "locked" note. It lists again when the tab comes back after 45 minutes, so links don't go stale. The API calls and limits (PNG/JPEG/MP4, 25 MB, 5 per moment) are in `lib/moment-attachments.ts`.
+
+### AttachFilesButton (client)
+`<AttachFilesButton onPick disabled? />` is an outline `sm` button with a `Paperclip` that opens a hidden multi-file input limited to the allowed types. It's used by MomentAttachments and by the "Log a Moment" form, which uploads the picked files right after the moment is created.
