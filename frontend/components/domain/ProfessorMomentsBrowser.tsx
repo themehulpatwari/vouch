@@ -42,7 +42,12 @@ export type ProfessorMomentsBrowserProps = {
   onDismissToast: () => void;
 };
 
-/** Presentational moment browser. Its caller supplies data and review callbacks. */
+/**
+ * SCRUM-33 frontend: shared UI for the pending and reviewed moment pages.
+ * Owns the student panel, search, expandable filters and result states.
+ * Its caller supplies authorized moments and review callbacks; this component
+ * filters the supplied records locally and does not fetch or authorize data.
+ */
 export function ProfessorMomentsBrowser({
   title, subtitle, defaultStatus, moments, loaded, error, leavingIds = [],
   onConfirm, onDecline, toast = null, onDismissToast,

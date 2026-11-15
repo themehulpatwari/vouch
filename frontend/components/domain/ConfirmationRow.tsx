@@ -26,6 +26,11 @@ type ConfirmationRowProps = {
   leaving?: boolean;
 };
 
+/**
+ * Pending request with its existing review actions and exit animation.
+ * SCRUM-33 frontend: allow the content to shrink and wrap the actions onto
+ * their own line on small screens, keeping the browser free of horizontal overflow.
+ */
 export function ConfirmationRow({
   item,
   onConfirm,

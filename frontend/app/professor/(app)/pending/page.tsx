@@ -4,6 +4,8 @@ import { ProfessorMomentsScreen } from "@/components/domain/ProfessorMomentsScre
 
 export const metadata: Metadata = { title: "Pending Confirmations" };
 
+// SCRUM-33 frontend: mount the shared browser on the existing pending route.
+// The pending scope hides the status filter. PendingConfirmations.tsx is retained.
 export default function Page() {
   return (
     <ProfessorMomentsScreen

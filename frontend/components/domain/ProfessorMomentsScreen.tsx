@@ -11,7 +11,13 @@ type Props = {
   defaultStatus: "pending" | "reviewed";
 };
 
-/** Mount the new UI using the data hooks already available on main. */
+/**
+ * SCRUM-33 frontend: connect the new browser to hooks already available on main
+ * so this branch can run independently of the integration branch.
+ * Pass account-scoped moments, loading/errors and review/Undo actions to the UI.
+ * The integration branch provides useProfessorMoments as a separate adapter;
+ * adopting that adapter here remains a follow-up when the branches are combined.
+ */
 export function ProfessorMomentsScreen({ title, subtitle, defaultStatus }: Props) {
   const user = useCurrentUser();
   const { moments, loaded, error } = useMoments(user.email, "professor");

@@ -6,7 +6,12 @@ export type ProfessorMomentFilters = { query: string; course: string; status: Pr
 export const studentKey = (email: string) => email.trim().toLowerCase();
 export const courseKey = (course: string) => course.trim().replace(/\s+/g, " ").toUpperCase();
 
-/** Filter only the signed-in professor's already-authorized moments. */
+/**
+ * SCRUM-33 frontend: filter supplied moments by status, normalized course and
+ * case-insensitive partial matches on student name/email, title or course.
+ * "reviewed" includes confirmed and declined; results are sorted newest first.
+ * This is local display filtering. The data source must enforce professor access.
+ */
 export function filterProfessorMoments(moments: MomentRecord[], filters: ProfessorMomentFilters) {
   const query = filters.query.trim().toLowerCase();
   return moments.filter((moment) => {
@@ -27,7 +32,10 @@ export type ProfessorStudent = {
   counts: Record<MomentStatus, number>;
 };
 
-/** Emails distinguish students even when their names are identical. */
+/**
+ * Build the student panel from the matching moments, with totals by status.
+ * Normalized emails distinguish students who share a name; sort by name/email.
+ */
 export function groupProfessorStudents(moments: MomentRecord[]): ProfessorStudent[] {
   const students = new Map<string, ProfessorStudent>();
   for (const moment of moments) {
