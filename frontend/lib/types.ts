@@ -36,16 +36,6 @@ export type MomentRecord = Moment & {
   commentCount: number;
 };
 
-export type AttachmentRecord = {
-  id: string;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  createdAt: string;
-  /** Temporary object URL for a file stored in this browser. */
-  url?: string;
-};
-
 /** A comment on a moment, from its student or the professor asked to vouch for it */
 export type CommentRecord = {
   id: string;
@@ -56,6 +46,18 @@ export type CommentRecord = {
   authorName?: string;
   authorEmail?: string;
   authorRole?: Role;
+};
+
+/** A photo or short video the student attached to a moment */
+export type AttachmentRecord = {
+  id: string;
+  fileName: string;
+  mimeType: "image/png" | "image/jpeg" | "video/mp4";
+  sizeBytes: number;
+  /** ISO timestamp */
+  createdAt: string;
+  /** Signed link that works for an hour. Never store it; list the attachments again instead. */
+  url?: string;
 };
 
 /** A course in the student's list, with the professors who vouch for their moments in it */
@@ -80,4 +82,15 @@ export type CurrentUser = {
   email: string;
   name: string;
   avatarUrl?: string;
+};
+
+/** A supporting file saved only in this browser. */
+export type LocalAttachmentRecord = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** Temporary object URL for a file stored in this browser. */
+  url?: string;
 };

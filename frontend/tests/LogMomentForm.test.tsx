@@ -3,16 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LogMomentForm } from "@/app/student/(app)/moments/new/LogMomentForm";
 import { createVouchRequest } from "@/lib/data/moments";
-import { saveSupportingMaterials } from "@/lib/moment-attachments";
+import { uploadAttachments } from "@/lib/moment-attachments";
+import { saveSupportingMaterials } from "@/lib/supporting-materials";
 import type { MomentRecord } from "@/lib/types";
 
 vi.mock("@/components/auth/AuthGate", () => ({
   useCurrentUser: () => ({ id: "student-1", email: "student@umass.edu", name: "Student" }),
 }));
-vi.mock("@/lib/data/moments", () => ({ createVouchRequest: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ UNIVERSITY_EMAIL_DOMAIN: "umass.edu" }));
 vi.mock("@/lib/moment-attachments", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/moment-attachments")>(),
+  uploadAttachments: vi.fn(),
+}));
+vi.mock("@/lib/data/moments", () => ({ createVouchRequest: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ UNIVERSITY_EMAIL_DOMAIN: "umass.edu" }));
+vi.mock("@/lib/supporting-materials", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/supporting-materials")>(),
   saveSupportingMaterials: vi.fn(),
 }));
 
@@ -24,6 +29,7 @@ const moment: MomentRecord = {
 };
 
 beforeEach(() => {
+  vi.mocked(uploadAttachments).mockReset().mockResolvedValue({ uploaded: [], failed: [] });
   vi.mocked(createVouchRequest).mockReset().mockResolvedValue(moment);
   vi.mocked(saveSupportingMaterials).mockReset().mockResolvedValue(undefined);
 });
@@ -126,5 +132,34 @@ describe("LogMomentForm supporting materials", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Log another" }));
     expect((screen.getByLabelText("Link 1") as HTMLInputElement).value).toBe("");
     expect(screen.queryByRole("button", { name: "Remove notes.pdf" })).toBeNull();
+  });
+});
+
+
+describe("shared uploads alongside local materials", () => {
+  it("uploads shared media and saves PDFs locally on the same moment", async () => {
+    fillForm();
+    const photo = new File(["photo"], "photo.png", { type: "image/png" });
+    const pdf = new File(["pdf"], "notes.pdf", { type: "application/pdf" });
+    const sharedPicker = document.querySelector('input[accept^="image/png"]')!;
+    fireEvent.change(sharedPicker, { target: { files: [photo] } });
+    fireEvent.change(screen.getByLabelText("Files (optional)"), { target: { files: [pdf] } });
+    submit();
+    await screen.findByText("Request sent");
+    expect(uploadAttachments).toHaveBeenCalledWith("moment-1", [photo]);
+    expect(saveSupportingMaterials).toHaveBeenCalledWith("moment-1", [], [pdf]);
+  });
+
+  it("does not upload shared files twice when local storage needs a retry", async () => {
+    vi.mocked(saveSupportingMaterials).mockRejectedValueOnce(new Error("Storage full"));
+    fillForm();
+    const photo = new File(["photo"], "photo.png", { type: "image/png" });
+    fireEvent.change(document.querySelector('input[accept^="image/png"]')!, { target: { files: [photo] } });
+    submit();
+    await screen.findByText("Storage full");
+    fireEvent.click(screen.getByRole("button", { name: "Finish request" }));
+    await screen.findByText("Request sent");
+    expect(uploadAttachments).toHaveBeenCalledTimes(1);
+    expect(createVouchRequest).toHaveBeenCalledTimes(1);
   });
 });

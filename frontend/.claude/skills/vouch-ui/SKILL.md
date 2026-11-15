@@ -100,17 +100,18 @@ Specs are in `references/components.md`. ✅ = built, use it. ⬜ = not built ye
 ```
 components/
   layout/   ✅ AppShell  ✅ AuroraBackground  ✅ Sidebar  ✅ NavItem  ✅ TopBar
-            ✅ PlaceholderPage  ⬜ AuthLayout
+            ✅ PlaceholderPage  ✅ AuthLayout
+  auth/     ✅ AuthGate (useCurrentUser)  ✅ SignInForm  ✅ SignOutPanel  ✅ ResetPasswordForm
   ui/       ✅ Logo  ✅ Button (+ buttonStyles)  ✅ Card  ✅ SectionCard  ✅ ViewAllLink
             ✅ StatCard  ✅ IconTile (soft | vivid)  ✅ StatusBadge  ✅ ListRow  ✅ Avatar
             ✅ SearchInput (⌘K)  ✅ NotificationBell  ✅ Menu  ✅ Toast  ✅ EmptyState
-            ✅ AvatarStack  ⬜ Input  ⬜ PasswordInput  ⬜ GoogleButton  ⬜ Divider
+            ✅ AvatarStack  ✅ Input (+ Select, Textarea)  ✅ PasswordInput  ✅ GoogleButton  ✅ Divider  ✅ FormMessage
   domain/   ✅ ConfirmationRow  ✅ CourseRow (role-specific right side via `trailing`)
-            ✅ MomentRow
+            ✅ MomentRow  ✅ CommentThread  ✅ MomentAttachments  ✅ AttachFilesButton
 lib/
   ✅ cn.ts  ✅ format.ts (formatDate, pluralize)  ✅ types.ts
   ✅ moment-types.ts  ✅ nav.ts (NAV.student, NAV.professor)
-  ✅ mock/professor.ts  ✅ mock/student.ts
+  ✅ mock/professor.ts  ✅ mock/student.ts  ✅ api.ts (apiFetch, getMe)  ✅ supabase.ts
 ```
 
 The professor dashboard (`app/professor/(app)/dashboard/`) is the reference implementation. Copy its structure for the student dashboard:

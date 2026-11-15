@@ -4,7 +4,7 @@ import { Paperclip, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { FILE_ACCEPT, fileSize } from "@/lib/moment-attachments";
+import { FILE_ACCEPT, fileSize } from "@/lib/supporting-materials";
 
 export function AttachmentPicker({ files, onSelect, onRemove, disabled }: {
   files: File[];

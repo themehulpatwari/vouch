@@ -1,138 +1,263 @@
 "use client";
 
-import { ExternalLink, Paperclip, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ExternalLink, Paperclip, X } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 
-import { AttachmentPicker } from "@/components/domain/AttachmentPicker";
+import { AttachFilesButton } from "@/components/domain/AttachFilesButton";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/FormMessage";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { errorMessage } from "@/lib/format";
-import { addAttachments, deleteAttachment, fileSize, getSupportingMaterials, supportingLink } from "@/lib/moment-attachments";
-import type { AttachmentRecord, MomentRecord } from "@/lib/types";
+import {
+  ATTACHMENT_HINT,
+  ATTACHMENT_MAX_PER_MOMENT,
+  ATTACHMENT_URL_REFRESH_MS,
+  attachmentProblem,
+  canChangeAttachments,
+  deleteAttachment,
+  formatBytes,
+  getAttachments,
+  uploadAttachments,
+} from "@/lib/moment-attachments";
+import type { AttachmentRecord, MomentStatus } from "@/lib/types";
 
-export function MomentAttachments({ moment, editable }: { moment: MomentRecord; editable: boolean }) {
+type MomentAttachmentsProps = {
+  momentId: string;
+  status: MomentStatus;
+  /** True for the student who logged the moment: they can add and remove files while it's pending */
+  editable: boolean;
+  /** Who the moment is waiting on, for the "locked" note, e.g. "Prof. Minea" */
+  reviewer?: string;
+  className?: string;
+};
+
+/** A moment's photos and videos. Both sides can view them; the student can change them until the professor responds. */
+export function MomentAttachments({ momentId, status, editable, reviewer = "your professor", className }: MomentAttachmentsProps) {
   const [attachments, setAttachments] = useState<AttachmentRecord[] | null>(null);
-  const [links, setLinks] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const loadedAt = useRef(0);
+
+  const canChange = editable && canChangeAttachments(status);
+  const busy = uploading !== null || removing !== null;
+  const count = attachments?.length ?? 0;
+  const slotsLeft = ATTACHMENT_MAX_PER_MOMENT - count;
 
   useEffect(() => {
     let cancelled = false;
-    let objectUrls: string[] = [];
-    async function load() {
-      try {
-        const materials = await getSupportingMaterials(moment.id);
-        if (!cancelled) {
-          objectUrls.forEach((url) => URL.revokeObjectURL(url));
-          const files = materials.files.map(({ blob, ...file }) => ({ ...file, url: URL.createObjectURL(blob) }));
-          objectUrls = files.map((file) => file.url);
-          setAttachments(files);
-          setLinks(materials.links.map(supportingLink).filter((link): link is string => link !== null));
-          setError(null);
-        }
-      } catch (e) {
-        if (!cancelled) setError(errorMessage(e));
-      }
+
+    function load(refresh: boolean) {
+      getAttachments(momentId)
+        .then((loaded) => {
+          if (cancelled) return;
+          loadedAt.current = Date.now();
+          setAttachments(loaded);
+          setLoadError(null);
+        })
+        .catch((error: unknown) => {
+          // A failed refresh keeps what's already shown
+          if (!cancelled && !refresh) setLoadError(errorMessage(error));
+        });
     }
-    void load();
-    // Pick up local changes when switching between student and professor views.
-    const refresh = () => {
-      if (document.visibilityState === "visible") void load();
+
+    load(false);
+    // The links expire after an hour, so a tab left open picks up fresh ones when it comes back
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - loadedAt.current > ATTACHMENT_URL_REFRESH_MS) {
+        load(true);
+      }
     };
-    document.addEventListener("visibilitychange", refresh);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
-      objectUrls.forEach((url) => URL.revokeObjectURL(url));
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [moment.id, attempt]);
+    // Status is a dependency so a moment sent back to pending (or just confirmed) reloads
+  }, [momentId, attempt, status]);
 
   async function add(files: File[]) {
-    if (busy || attachments === null || !files.length) return;
-    setError(null);
-    setBusy(true);
-    try {
-      await addAttachments(moment.id, files);
-      setAttempt((value) => value + 1);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
+    const messages: string[] = [];
+    const ok = files.filter((file) => {
+      const problem = attachmentProblem(file);
+      if (problem) messages.push(problem);
+      return !problem;
+    });
+    if (ok.length > slotsLeft) {
+      messages.push(
+        slotsLeft === 0
+          ? `A moment can have at most ${ATTACHMENT_MAX_PER_MOMENT} attachments.`
+          : `Only ${slotsLeft} more can be attached, so ${ok.slice(slotsLeft).map((f) => f.name).join(", ")} ${ok.length - slotsLeft === 1 ? "was" : "were"} left out.`,
+      );
     }
+    const toUpload = ok.slice(0, Math.max(slotsLeft, 0));
+    setProblems(messages);
+    if (toUpload.length === 0) return;
+
+    setUploading({ done: 0, total: toUpload.length });
+    const { failed } = await uploadAttachments(momentId, toUpload, (attachment) => {
+      setAttachments((current) => [...(current ?? []), attachment]);
+      setUploading((u) => u && { ...u, done: u.done + 1 });
+    });
+    setUploading(null);
+    if (failed.length > 0) setProblems([...messages, ...failed.map(({ file, reason }) => `${file.name}: ${reason}`)]);
   }
 
-  async function remove(id: string) {
-    setBusy(true);
-    setError(null);
+  async function remove(attachment: AttachmentRecord) {
+    setRemoving(attachment.id);
+    setProblems([]);
     try {
-      await deleteAttachment(moment.id, id);
-      setAttempt((value) => value + 1);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
+      await deleteAttachment(momentId, attachment.id);
+      setAttachments((current) => (current ?? []).filter((a) => a.id !== attachment.id));
+    } catch (error) {
+      setProblems([`Couldn't remove ${attachment.fileName}: ${errorMessage(error)}`]);
     }
+    setRemoving(null);
   }
 
   return (
-    <section className="mt-5 flex flex-col gap-3 border-t border-glass-border pt-5" aria-label="Supporting materials">
-      <h3 className="flex items-center gap-2 text-sm font-medium text-fg"><Paperclip size={16} aria-hidden /> Supporting materials</h3>
-      <p className="text-xs text-muted">Files and links shown here are saved in this browser only.</p>
-      {links.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {links.map((url, index) => (
-            <li key={`${url}-${index}`}>
-              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-start gap-2 text-sm text-accent underline underline-offset-2">
-                <ExternalLink size={16} className="mt-0.5 shrink-0" aria-hidden />
-                <span className="break-all">{url}</span><span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {attachments === null ? (
-        <p className="text-sm text-muted" aria-busy={!error}>Loading files…</p>
-      ) : attachments.length === 0 ? (
-        <p className="text-sm text-muted">No files attached.</p>
+    <SectionCard
+      title={
+        <>
+          <Paperclip size={16} strokeWidth={1.75} aria-hidden className="text-accent" />
+          Attachments
+          {count > 0 && <span className="text-sm font-normal text-muted">{count}</span>}
+        </>
+      }
+      action={
+        canChange && attachments !== null && slotsLeft > 0 ? (
+          <AttachFilesButton onPick={add} disabled={busy}>
+            {uploading ? `Uploading ${Math.min(uploading.done + 1, uploading.total)} of ${uploading.total}…` : "Add files"}
+          </AttachFilesButton>
+        ) : undefined
+      }
+      className={className}
+    >
+      {loadError ? (
+        <div className="flex flex-col gap-3">
+          <FormMessage tone="error">{loadError}</FormMessage>
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              setLoadError(null);
+              setAttempt((a) => a + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : attachments === null ? (
+        <p className="text-sm text-muted" aria-busy="true">
+          Loading attachments…
+        </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {attachments.map((file) => (
-            <li key={file.id} className="min-w-0 rounded-control border border-glass-border bg-glass-subtle p-3">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  {file.url ? (
-                    <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm break-all text-accent underline underline-offset-2">
-                      {file.fileName}<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  ) : <p className="text-sm break-all text-fg">{file.fileName}</p>}
-                  <p className="mt-1 text-xs text-muted">{fileSize(file.sizeBytes)}{!file.url && " · Preview unavailable. Try refreshing files."}</p>
-                </div>
-                {editable && <Button size="icon" variant="ghost" disabled={busy} onClick={() => void remove(file.id)} aria-label={`Delete ${file.fileName}`}><Trash2 aria-hidden /></Button>}
-              </div>
-              {file.url && file.mimeType === "application/pdf" && (
-                <details className="mt-2 text-sm text-fg-secondary">
-                  <summary className="cursor-pointer text-accent">Preview PDF</summary>
-                  <iframe src={file.url} title={`PDF preview: ${file.fileName}`} loading="lazy" className="mt-2 h-96 w-full rounded-control border border-glass-border" />
-                  <p className="mt-1 text-xs text-muted">If the preview is unavailable, open the file using its name above.</p>
-                </details>
-              )}
-              {file.url && file.mimeType.startsWith("image/") && (
-                // Local blob URLs are rendered directly by the browser.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={file.url} alt={file.fileName} loading="lazy" className="mt-3 max-h-64 w-full rounded-control object-contain" />
-              )}
-              {file.url && file.mimeType === "video/mp4" && <video src={file.url} controls preload="metadata" className="mt-3 max-h-64 w-full rounded-control" />}
-            </li>
+        <div className="flex flex-col gap-3">
+          {attachments.length === 0 ? (
+            <p className="text-sm text-muted">
+              {canChange
+                ? "Add a photo or short video to help your professor remember this moment."
+                : "No files attached."}
+            </p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {attachments.map((attachment) => (
+                <AttachmentTile
+                  key={attachment.id}
+                  attachment={attachment}
+                  onRemove={canChange ? () => void remove(attachment) : undefined}
+                  removing={removing === attachment.id}
+                  disabled={busy}
+                />
+              ))}
+            </ul>
+          )}
+
+          {problems.map((problem) => (
+            <FormMessage key={problem} tone="error">
+              {problem}
+            </FormMessage>
           ))}
-        </ul>
+
+          {canChange ? (
+            <p className="text-xs text-muted">{ATTACHMENT_HINT}</p>
+          ) : (
+            editable && (
+              <p className="text-xs text-muted">
+                Attachments are locked now that {reviewer} has responded. Editing the moment sends it back for
+                approval and unlocks them.
+              </p>
+            )
+          )}
+        </div>
       )}
-      {error && <FormMessage tone="error">{error}</FormMessage>}
-      <Button variant="ghost" size="sm" className="self-start" disabled={busy} onClick={() => setAttempt((value) => value + 1)}>Refresh files</Button>
-      {editable && attachments !== null && (
-        <AttachmentPicker files={[]} onSelect={(files) => void add(files)} onRemove={() => {}} disabled={busy || attachments.length >= 5} />
-      )}
-      {busy && <p role="status" className="text-xs text-muted">Saving files…</p>}
-    </section>
+    </SectionCard>
+  );
+}
+
+type AttachmentTileProps = {
+  attachment: AttachmentRecord;
+  onRemove?: () => void;
+  removing: boolean;
+  disabled: boolean;
+};
+
+function AttachmentTile({ attachment, onRemove, removing, disabled }: AttachmentTileProps) {
+  const { url, fileName, mimeType, sizeBytes } = attachment;
+  const isVideo = mimeType === "video/mp4";
+
+  return (
+    <li className="group relative overflow-hidden rounded-row border border-glass-border bg-glass-subtle">
+      <div className="relative aspect-4/3 bg-glass-strong">
+        {!url ? (
+          <div className="flex size-full items-center justify-center text-xs text-muted">Unavailable</div>
+        ) : isVideo ? (
+          // Plays inline; preload only the first frame and length
+          <video src={url} controls preload="metadata" className="size-full object-cover" aria-label={fileName} />
+        ) : (
+          // Signed links expire hourly, so they skip the image optimizer (it would cache them)
+          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${fileName}`}>
+            <Image src={url} alt={fileName} fill unoptimized sizes="200px" className="object-cover" />
+          </a>
+        )}
+
+        {onRemove && (
+          <Button
+            variant="outline"
+            size="icon"
+            className="absolute top-1.5 right-1.5 z-10 size-7"
+            onClick={onRemove}
+            disabled={disabled}
+            aria-label={`Remove ${fileName}`}
+          >
+            <X strokeWidth={2} aria-hidden />
+          </Button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5 px-2.5 py-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-medium text-fg" title={fileName}>
+            {fileName}
+          </p>
+          <p className="text-[11px] text-muted tabular-nums">{removing ? "Removing…" : formatBytes(sizeBytes)}</p>
+        </div>
+        {url && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 rounded-control p-1 text-muted transition-colors duration-300 ease-smooth hover:bg-glass-strong hover:text-fg motion-reduce:transition-none"
+            aria-label={`Open ${fileName} in a new tab`}
+          >
+            <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+          </a>
+        )}
+      </div>
+    </li>
   );
 }
