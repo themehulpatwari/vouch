@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 
-import { PendingConfirmations } from "@/app/professor/(app)/pending/PendingConfirmations";
+import { ProfessorMomentsScreen } from "@/components/domain/ProfessorMomentsScreen";
 
 export const metadata: Metadata = { title: "Pending Confirmations" };
 
 export default function Page() {
-  return <PendingConfirmations />;
+  return (
+    <ProfessorMomentsScreen
+      title="Pending Confirmations"
+      subtitle="Student moments waiting for your review. Open one to read and reply to comments."
+      defaultStatus="pending"
+    />
+  );
 }
