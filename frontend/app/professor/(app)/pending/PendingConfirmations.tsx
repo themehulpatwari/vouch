@@ -9,7 +9,12 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { Toast } from "@/components/ui/Toast";
 import { useProfessorMoments } from "@/lib/data/useProfessorMoments";
 
-/** Every vouch request waiting for the professor, to confirm or decline (the dashboard shows a few) */
+/**
+ * Original pending screen, retained on the SCRUM-33 integration branch.
+ * This change only connects data, review actions and Undo through the shared
+ * adapter; the existing layout and row behavior remain in place.
+ * The frontend branch mounts its new browser through pending/page.tsx.
+ */
 export function PendingConfirmations() {
   const {
     moments, loaded, error, pending, leavingIds, pendingCount,

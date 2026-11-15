@@ -36,6 +36,8 @@ type ProfessorMomentsListProps = {
  * The reviewed vouch requests sent to the signed-in professor, by status. Each row opens the
  * moment, where the professor and student can still comment (and a declined one can be confirmed).
  * Pending ones have their own page with Confirm buttons (pending/PendingConfirmations.tsx).
+ * SCRUM-33 integration: retain this original UI and read moments through the
+ * shared adapter. The frontend branch uses its new browser on the confirmed route.
  */
 export function ProfessorMomentsList({ title, subtitle, statuses }: ProfessorMomentsListProps) {
   const { moments, loaded, error } = useProfessorMoments();

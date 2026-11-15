@@ -6,9 +6,12 @@ import { useMoments } from "@/lib/data/moments";
 import type { PendingConfirmation } from "@/lib/types";
 
 /**
- * Live professor data and review actions, independent of any particular screen.
- * The backend scopes records to the signed-in professor. All consumers share the
- * existing moment cache, including optimistic status updates and rollback.
+ * SCRUM-33 integration: compose the existing account, moment and review hooks
+ * into a shared adapter, independent of any particular screen.
+ * The existing backend scopes records to the signed-in professor. Consumers
+ * share the moment cache, including optimistic status updates and rollback.
+ * Exposes pending counts, exit-animation state and review/Undo callbacks.
+ * Adds no endpoint or search UI; the new browser lives on the frontend branch.
  */
 export function useProfessorMoments() {
   const user = useCurrentUser();
