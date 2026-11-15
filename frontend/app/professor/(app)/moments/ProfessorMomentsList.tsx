@@ -2,13 +2,12 @@
 
 import { CircleCheck, CircleX } from "lucide-react";
 
-import { useCurrentUser } from "@/components/auth/AuthGate";
 import { MomentRow } from "@/components/domain/MomentRow";
 import { TopBar } from "@/components/layout/TopBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { SectionCard } from "@/components/ui/SectionCard";
-import { useMoments } from "@/lib/data/moments";
+import { useProfessorMoments } from "@/lib/data/useProfessorMoments";
 
 // Looked up here, not passed in, because icons can't cross from the server page
 const SECTIONS = {
@@ -39,8 +38,7 @@ type ProfessorMomentsListProps = {
  * Pending ones have their own page with Confirm buttons (pending/PendingConfirmations.tsx).
  */
 export function ProfessorMomentsList({ title, subtitle, statuses }: ProfessorMomentsListProps) {
-  const user = useCurrentUser();
-  const { moments, loaded, error } = useMoments(user.email, "professor");
+  const { moments, loaded, error } = useProfessorMoments();
 
   return (
     <>
