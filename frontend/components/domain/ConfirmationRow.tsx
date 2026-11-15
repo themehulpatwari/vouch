@@ -26,6 +26,11 @@ type ConfirmationRowProps = {
   leaving?: boolean;
 };
 
+/**
+ * Pending request with its existing review actions and exit animation.
+ * SCRUM-33 frontend: allow the content to shrink and wrap the actions onto
+ * their own line on small screens, keeping the browser free of horizontal overflow.
+ */
 export function ConfirmationRow({
   item,
   onConfirm,
@@ -48,8 +53,9 @@ export function ConfirmationRow({
       )}
       aria-hidden={leaving || undefined}
     >
-      <div className={cn("min-h-0 pb-2", leaving && "overflow-hidden")}>
+      <div className={cn("min-h-0 min-w-0 pb-2", leaving && "overflow-hidden")}>
         <ListRow
+          className="max-sm:flex-wrap max-sm:[&>div:last-child]:flex max-sm:[&>div:last-child]:w-full max-sm:[&>div:last-child]:justify-end"
           href={href}
           leading={<IconTile icon={icon} color={color} />}
           title={item.title}
