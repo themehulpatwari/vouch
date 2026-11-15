@@ -83,3 +83,14 @@ export type CurrentUser = {
   name: string;
   avatarUrl?: string;
 };
+
+/** A supporting file saved only in this browser. */
+export type LocalAttachmentRecord = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+  /** Temporary object URL for a file stored in this browser. */
+  url?: string;
+};

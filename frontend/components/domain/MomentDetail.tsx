@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CommentThread } from "@/components/domain/CommentThread";
+import { SupportingMaterialsView } from "@/components/domain/SupportingMaterials";
 import { MomentAttachments } from "@/components/domain/MomentAttachments";
 import { MomentEditor } from "@/components/domain/MomentEditor";
 import { MomentReview } from "@/components/domain/MomentReview";
@@ -128,6 +129,8 @@ export function MomentDetailView({ moment: cached, as, currentEmail, backLink }:
             {as === "professor" && <MomentReview moment={moment} />}
             {as === "student" && <MomentEditor moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
           </SectionCard>
+
+          <SupportingMaterialsView key={moment.id} moment={moment} editable={as === "student" && moment.status === "pending"} />
 
           <MomentAttachments
             momentId={moment.id}
