@@ -2,20 +2,24 @@
 
 import { CircleCheckBig, CloudOff } from "lucide-react";
 
-import { useCurrentUser } from "@/components/auth/AuthGate";
 import { ConfirmationRow } from "@/components/domain/ConfirmationRow";
-import { usePendingReview } from "@/components/domain/usePendingReview";
 import { TopBar } from "@/components/layout/TopBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { Toast } from "@/components/ui/Toast";
-import { useMoments } from "@/lib/data/moments";
+import { useProfessorMoments } from "@/lib/data/useProfessorMoments";
 
-/** Every vouch request waiting for the professor, to confirm or decline (the dashboard shows a few) */
+/**
+ * Original pending screen, retained on the SCRUM-33 integration branch.
+ * This change only connects data, review actions and Undo through the shared
+ * adapter; the existing layout and row behavior remain in place.
+ * The frontend branch mounts its new browser through pending/page.tsx.
+ */
 export function PendingConfirmations() {
-  const user = useCurrentUser();
-  const { moments, loaded, error } = useMoments(user.email, "professor");
-  const { pending, leavingIds, pendingCount, resolve, toast, dismissToast } = usePendingReview(moments, loaded);
+  const {
+    moments, loaded, error, pending, leavingIds, pendingCount,
+    onConfirm, onDecline, toast, onDismissToast,
+  } = useProfessorMoments();
   // Read live from the list (not the pending copy), so new comments show up on the rows
   const commentCounts = new Map(moments.map((m) => [m.id, m.commentCount]));
 
@@ -51,8 +55,8 @@ export function PendingConfirmations() {
                 leaving={leavingIds.includes(item.id)}
                 href={`/professor/moments/${item.id}`}
                 commentCount={commentCounts.get(item.id)}
-                onConfirm={(i) => resolve(i, "confirm")}
-                onDecline={(i) => resolve(i, "decline")}
+                onConfirm={onConfirm}
+                onDecline={onDecline}
               />
             ))}
           </div>
@@ -77,7 +81,7 @@ export function PendingConfirmations() {
           key={toast.id}
           message={toast.message}
           action={toast.undo && { label: "Undo", onClick: toast.undo }}
-          onDismiss={dismissToast}
+          onDismiss={onDismissToast}
         />
       )}
     </>
