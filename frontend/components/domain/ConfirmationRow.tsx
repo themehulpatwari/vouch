@@ -48,8 +48,9 @@ export function ConfirmationRow({
       )}
       aria-hidden={leaving || undefined}
     >
-      <div className={cn("min-h-0 pb-2", leaving && "overflow-hidden")}>
+      <div className={cn("min-h-0 min-w-0 pb-2", leaving && "overflow-hidden")}>
         <ListRow
+          className="max-sm:flex-wrap max-sm:[&>div:last-child]:flex max-sm:[&>div:last-child]:w-full max-sm:[&>div:last-child]:justify-end"
           href={href}
           leading={<IconTile icon={icon} color={color} />}
           title={item.title}
