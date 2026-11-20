@@ -162,6 +162,8 @@ Request:
 
 Response: the updated moment (shape above).
 
+When the status is set to `confirmed`, Vouch schedules an email to the student with the moment title. The email runs in a background task, so the response does not wait for delivery; email setup and troubleshooting are covered in `docs/approvals.md`.
+
 Errors:
 - 401, 403, 503: see above
 - 404 `Moment not found` if there's no such moment or the caller isn't the professor it was sent to (the same answer either way, so ids can't be probed)
