@@ -70,8 +70,9 @@ export async function signInWithGoogle(role: Role) {
     provider: "google",
     options: {
       redirectTo: `${window.location.origin}/${role}/dashboard`,
-      // `hd` makes Google list only accounts on the university's domain
-      queryParams: { hd: UNIVERSITY_EMAIL_DOMAIN, prompt: "select_account" },
+      // Any Google account can be picked. Non-university ones are refused by the Supabase sign-up
+      // hook, and proxy.ts sends them to /{role}/wrong-account.
+      queryParams: { prompt: "select_account" },
     },
   });
   if (error) throw error;
