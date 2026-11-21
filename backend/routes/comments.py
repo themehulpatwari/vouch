@@ -12,7 +12,7 @@ from pydantic import Field
 from supabase import Client
 
 from db import get_db
-from routes.moments import display_name
+from routes.profiles import display_name
 from routes.profiles import get_current_profile
 from schemas import CamelModel, NonEmptyStr
 

@@ -1,6 +1,6 @@
 # Profiles
 
-Docs for `routes/profiles.py`. The signed-in user's profile. Its id is the Supabase user id, so the same account gets the same profile, and the same data, every time it signs in.
+Docs for `routes/profiles.py`. A user's own profile, and the read-only page a student can share. A profile's id is the Supabase user id, so the same account gets the same profile, and the same data, every time it signs in.
 
 The database creates a profile when someone signs up (the `handle_new_user` trigger). If an older account has none, the backend creates it on that account's first request. New profiles have role `student`.
 
@@ -14,9 +14,21 @@ def mine(profile: dict = Depends(get_current_profile)):
     ...  # filter every query by profile["id"]
 ```
 
+| Frontend use | Endpoint |
+| --- | --- |
+| Load the signed-in user's profile | `GET /api/profiles/me` |
+| Save the profile form | `PATCH /api/profiles/me` |
+| The public page anyone with the link can open | `GET /api/profiles/public/{shareToken}` |
+
+`/me` endpoints require a bearer token (see `docs/auth.md`), so they can also return:
+- 401 `Not authenticated` if there's no bearer token
+- 401 `Invalid or expired access token` if Supabase rejects the token
+- 403 `A university email address is required` if the email is on another domain
+- 503 `Authentication service is unavailable` if Supabase can't be reached
+
 ## GET /api/profiles/me
 
-Returns the signed-in user's profile. Requires a bearer token (see `docs/auth.md`).
+Returns the signed-in user's profile, shaped like `Profile` in `frontend/lib/types.ts`.
 
 In the frontend: `apiFetch<Profile>("/api/profiles/me")`.
 
@@ -29,17 +41,82 @@ Response:
   "fullName": "Dat Nguyen",
   "firstName": "Dat",
   "avatarUrl": "https://lh3.googleusercontent.com/…",
-  "major": null,
-  "gradYear": null
+  "major": "Computer Science",
+  "bio": "Junior in CS, into systems and teaching.",
+  "graduationDate": "2027-05",
+  "linkedinUrl": "https://www.linkedin.com/in/dnguyen",
+  "githubUrl": "https://github.com/dnguyen",
+  "shareToken": "3c9a…"
 }
 ```
 
 - `role` is one of `student`, `professor`, `ta`, `uca`, `other`.
 - `firstName` is the first word of `fullName`, or the part of the email before `@` if there's no name.
-- `fullName`, `avatarUrl`, `major` and `gradYear` can be `null`.
+- `graduationDate` is a month, `YYYY-MM` (what `<input type="month">` uses). Show it as e.g. "May 2027".
+- `shareToken` makes the share link. Build the page URL in the frontend from it, e.g. `${location.origin}/p/${shareToken}`, and have that page call `GET /api/profiles/public/{shareToken}`. Every student always has one; it never changes.
+- `fullName`, `avatarUrl`, `major`, `bio`, `graduationDate`, `linkedinUrl` and `githubUrl` can be `null`.
+
+## PATCH /api/profiles/me
+
+Changes the signed-in user's profile. Send only the fields being changed; `null` or `""` clears one. Name, email and photo come from the Google account and can't be changed here.
+
+In the frontend: `apiFetch<Profile>("/api/profiles/me", { method: "PATCH", body: JSON.stringify(changes) })`.
+
+Body (every field optional):
+```json
+{
+  "major": "Computer Science",
+  "bio": "Junior in CS, into systems and teaching.",
+  "graduationDate": "2027-05",
+  "linkedinUrl": "linkedin.com/in/dnguyen",
+  "githubUrl": "https://github.com/dnguyen"
+}
+```
+
+- `major`: up to 100 characters. `bio`: up to 500. Both are trimmed.
+- `graduationDate`: `YYYY-MM`.
+- `linkedinUrl` must be on `linkedin.com` and `githubUrl` on `github.com`, with a path after the domain. `https://` is added if it's missing, and a trailing `/` is dropped, so `linkedin.com/in/dnguyen/` is saved as `https://linkedin.com/in/dnguyen`.
+
+Response: the updated profile, same shape as `GET /api/profiles/me`.
 
 Errors:
-- 401 `Not authenticated` if there's no bearer token
-- 401 `Invalid or expired access token` if Supabase rejects the token
-- 403 `A university email address is required` if the email is on another domain
-- 503 `Authentication service is unavailable` if Supabase can't be reached
+- 400 `Enter a LinkedIn link, like https://linkedin.com/your-name.` (or the GitHub one) for a link to another site. Show `detail` as-is.
+- 422 if a field is too long or `graduationDate` isn't `YYYY-MM`
+
+## GET /api/profiles/public/{shareToken}
+
+A student's read-only page. **No sign-in needed**: anyone with the link can see it. Call it without a token (plain `fetch`, or `apiFetch`, which only adds a token if someone is signed in).
+
+It shows the student's profile and the moments a professor has confirmed, newest first. Emails, pending and declined moments, comments and attachments are never included.
+
+Response, shaped like `PublicProfile` in `frontend/lib/types.ts`:
+```json
+{
+  "fullName": "Dat Nguyen",
+  "avatarUrl": "https://lh3.googleusercontent.com/…",
+  "major": "Computer Science",
+  "bio": "Junior in CS, into systems and teaching.",
+  "graduationDate": "2027-05",
+  "linkedinUrl": "https://www.linkedin.com/in/dnguyen",
+  "githubUrl": "https://github.com/dnguyen",
+  "moments": [
+    {
+      "id": "9b2e…",
+      "title": "Final Project Presentation",
+      "type": "presentation",
+      "courseCode": "CS 320",
+      "date": "2026-10-07",
+      "description": "Presented our auth design.",
+      "professorName": "Marius Minea"
+    }
+  ]
+}
+```
+
+- Empty fields are left out (`avatarUrl`, `major`, `bio`, `graduationDate`, `linkedinUrl`, `githubUrl`, and a moment's `description`).
+- `fullName` and `professorName` fall back to the part of the email before `@`. `professorName` is left out only if the professor's account was deleted.
+- `moments` is `[]` if none are confirmed yet.
+
+Errors:
+- 404 `Profile not found` if no student has that token (including professors' tokens)
+- 422 if the token isn't a UUID

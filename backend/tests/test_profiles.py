@@ -1,11 +1,14 @@
+import pytest
+from fastapi import HTTPException
 from unittest.mock import MagicMock
 from main import app
 from fastapi.testclient import TestClient
 from routes.auth import get_current_user
 from db import get_db
-from routes.profiles import first_name
+from routes.profiles import clean_link, first_name, get_current_profile
 client = TestClient(app)
 
+TOKEN = "22222222-2222-2222-2222-222222222222"
 USER = {"id": "u1", "email": "dnguyen@umass.edu", "full_name": "Dat Nguyen", "avatar_url": None}
 PROFILE = {
     "id": "u1",
@@ -14,7 +17,11 @@ PROFILE = {
     "full_name": "Dat Nguyen",
     "avatar_url": None,
     "major": None,
-    "grad_year": 2027,
+    "bio": None,
+    "graduation_date": "2027-05-01",
+    "linkedin_url": None,
+    "github_url": None,
+    "share_token": TOKEN,
 }
 
 
@@ -30,7 +37,8 @@ def test_existing_user_gets_profile():
     assert res.status_code == 200
     assert res.json()["fullName"] == "Dat Nguyen"
     assert res.json()["firstName"] == "Dat"
-    assert res.json()["gradYear"] == 2027
+    assert res.json()["graduationDate"] == "2027-05"
+    assert res.json()["shareToken"] == TOKEN
     db.table.return_value.upsert.assert_not_called()
 
 
@@ -52,3 +60,93 @@ def test_first_name():
     assert first_name({"full_name": None, "email": "dnguyen@umass.edu"}) == "dnguyen"
 def test_no_token_is_rejected():
     assert client.get("/api/profiles/me").status_code == 401
+    assert client.patch("/api/profiles/me", json={"bio": "hi"}).status_code == 401
+
+
+def edit_db(row=PROFILE):
+    db = MagicMock()
+    db.table.return_value.update.return_value.eq.return_value.execute.return_value.data = [row]
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_profile] = lambda: PROFILE
+    return db
+
+
+def test_edit_saves_only_the_sent_fields():
+    db = edit_db({**PROFILE, "bio": "Hi", "graduation_date": "2028-12-01"})
+    res = client.patch(
+        "/api/profiles/me",
+        json={"bio": "  Hi  ", "graduationDate": "2028-12", "githubUrl": "github.com/dat/"},
+    )
+    assert res.status_code == 200
+    assert res.json()["graduationDate"] == "2028-12"
+    saved = db.table.return_value.update.call_args.args[0]
+    assert saved == {"bio": "Hi", "graduation_date": "2028-12-01", "github_url": "https://github.com/dat"}
+    db.table.return_value.update.return_value.eq.assert_called_once_with("id", "u1")
+
+
+def test_edit_clears_with_null_or_blank():
+    db = edit_db()
+    assert client.patch("/api/profiles/me", json={"bio": "  ", "linkedinUrl": None, "graduationDate": None}).status_code == 200
+    assert db.table.return_value.update.call_args.args[0] == {"bio": None, "linkedin_url": None, "graduation_date": None}
+
+
+def test_edit_with_nothing_sent_saves_nothing():
+    db = edit_db()
+    assert client.patch("/api/profiles/me", json={}).status_code == 200
+    db.table.return_value.update.assert_not_called()
+
+
+def test_edit_rejects_bad_fields():
+    edit_db()
+    for change in ({"bio": "x" * 501}, {"graduationDate": "2027-13"}, {"graduationDate": "2027-05-01"}):
+        assert client.patch("/api/profiles/me", json=change).status_code == 422
+    res = client.patch("/api/profiles/me", json={"linkedinUrl": "https://github.com/dat"})
+    assert res.status_code == 400
+    assert "LinkedIn" in res.json()["detail"]
+
+
+def test_clean_link():
+    assert clean_link("http://www.linkedin.com/in/dat/", "linkedin.com", "LinkedIn") == "https://www.linkedin.com/in/dat"
+    assert clean_link("", "github.com", "GitHub") is None
+    for bad in ("https://github.com", "https://evilgithub.com/dat", "javascript:alert(1)", "ftp://github.com/dat"):
+        with pytest.raises(HTTPException):
+            clean_link(bad, "github.com", "GitHub")
+
+
+def public_db(students, moments=()):
+    tables = {name: MagicMock() for name in ("profiles", "moments")}
+    tables["profiles"].select.return_value.eq.return_value.eq.return_value.execute.return_value.data = list(students)
+    (tables["moments"].select.return_value.eq.return_value.eq.return_value
+        .order.return_value.order.return_value.execute.return_value.data) = list(moments)
+    db = MagicMock()
+    db.table.side_effect = lambda name: tables[name]
+    app.dependency_overrides[get_db] = lambda: db
+    return tables
+
+
+def test_public_profile_shows_confirmed_moments_without_emails():
+    moment = {
+        "id": "m1", "title": "Demo day", "type": "presentation", "occurred_on": "2026-10-01",
+        "description": None, "course": {"code": "CS 320"},
+        "voucher": {"full_name": None, "email": "prof@umass.edu"},
+    }
+    tables = public_db([PROFILE], [moment])
+    res = client.get(f"/api/profiles/public/{TOKEN}")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["fullName"] == "Dat Nguyen"
+    assert body["graduationDate"] == "2027-05"
+    assert body["moments"] == [{
+        "id": "m1", "title": "Demo day", "type": "presentation",
+        "courseCode": "CS 320", "date": "2026-10-01", "professorName": "prof",
+    }]
+    assert "umass.edu" not in res.text
+    tables["profiles"].select.return_value.eq.assert_called_once_with("share_token", TOKEN)
+    tables["profiles"].select.return_value.eq.return_value.eq.assert_called_once_with("role", "student")
+    tables["moments"].select.return_value.eq.return_value.eq.assert_called_once_with("status", "confirmed")
+
+
+def test_public_profile_unknown_token_is_404():
+    public_db([])
+    assert client.get(f"/api/profiles/public/{TOKEN}").status_code == 404
+    assert client.get("/api/profiles/public/not-a-uuid").status_code == 422

@@ -16,7 +16,7 @@ from supabase import Client
 from db import get_db
 from routes.auth import UNIVERSITY_EMAIL_DOMAIN
 from routes.courses import find_or_create_course
-from routes.profiles import get_current_profile
+from routes.profiles import display_name, get_current_profile
 from schemas import CamelModel, NonEmptyStr
 from emails import notify_students_of_vouch
 
@@ -84,11 +84,6 @@ class MomentEdit(CamelModel):
 
 class StatusChange(CamelModel):
     status: Literal["pending", "confirmed", "declined"]
-
-
-def display_name(person: dict) -> str:
-    """Their name, or the part of their email before the @ if they have none."""
-    return person.get("full_name") or person["email"].split("@")[0]
 
 
 def to_record(row: dict) -> dict:
