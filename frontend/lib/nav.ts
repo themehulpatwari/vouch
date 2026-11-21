@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   Settings,
   Users,
+  UserRound,
 } from "lucide-react";
 
 import type { Role } from "@/lib/types";
@@ -22,6 +23,7 @@ export const NAV: Record<Role, RoleNav> = {
       { label: "Dashboard", href: "/student/dashboard", icon: House },
       { label: "Courses", href: "/student/courses", icon: BookOpen },
       { label: "Moments", href: "/student/moments", icon: FileText },
+      { label: "My Profile", href: "/student/profile", icon: UserRound },
     ],
     settings: { label: "Settings", href: "/student/settings", icon: Settings },
     signOut: { label: "Sign out", href: "/student/logout", icon: LogOut },

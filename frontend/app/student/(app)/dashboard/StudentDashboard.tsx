@@ -60,7 +60,9 @@ export function StudentDashboard() {
               <Plus strokeWidth={2} aria-hidden />
               Log a Moment
             </Link>
-            <Avatar name={user.name} src={user.avatarUrl} />
+            <Link href="/student/profile" aria-label="View my profile" className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+              <Avatar name={user.name} src={user.avatarUrl} />
+            </Link>
           </>
         }
       />
