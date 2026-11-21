@@ -20,6 +20,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useMoments } from "@/lib/data/moments";
 import { formatDate } from "@/lib/format";
 import { MOMENT_TYPES } from "@/lib/moment-types";
+import { studentProfileHref } from "@/lib/student-profiles";
 import type { MomentRecord } from "@/lib/types";
 
 type Side = "student" | "professor";
@@ -115,6 +116,9 @@ export function MomentDetailView({ moment: cached, as, currentEmail, backLink }:
                 <dt className="text-xs font-medium text-muted">{otherParty.heading}</dt>
                 <dd className="mt-0.5 text-fg">{otherParty.name}</dd>
                 {otherParty.email && <dd className="text-xs text-muted">{otherParty.email}</dd>}
+                {as === "professor" && moment.studentEmail && (
+                  <dd className="mt-2"><Link href={studentProfileHref(moment.studentEmail)} className={buttonStyles({ variant: "outline", size: "sm" })}>View student profile</Link></dd>
+                )}
               </div>
               {moment.description && (
                 <div>
