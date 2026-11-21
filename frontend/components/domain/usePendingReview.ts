@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ROW_LEAVE_MS } from "@/components/domain/ConfirmationRow";
 import { setMomentStatus } from "@/lib/data/moments";
@@ -15,49 +15,40 @@ export type ReviewToast = { id: number; message: string; undo?: () => void };
  * back. Pass the professor's moments from useMoments.
  */
 export function usePendingReview(moments: MomentRecord[], loaded: boolean) {
-  // Pending is copied once it loads, because the list animates rows out before removing them
-  const [pending, setPending] = useState<PendingConfirmation[]>([]);
-  const [seeded, setSeeded] = useState(false);
-  if (loaded && !seeded) {
-    setSeeded(true);
-    setPending(moments.filter((m) => m.status === "pending"));
-  }
   const [leavingIds, setLeavingIds] = useState<string[]>([]);
   const [toast, setToast] = useState<ReviewToast | null>(null);
   const removalTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Derive the rows from the live list. A reviewed row can finish its animation
+  // while it is still in that list, and a deleted moment disappears when the list refreshes.
+  const pending = loaded ? moments.filter((moment) => moment.status === "pending" || leavingIds.includes(moment.id)) : [];
+
+  useEffect(() => {
+    const timers = removalTimers.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   function resolve(item: PendingConfirmation, action: "confirm" | "decline") {
-    const index = pending.findIndex((p) => p.id === item.id);
-
-    // Puts the row back where it was, e.g. on Undo or when saving fails
-    function restore() {
+    function finishLeaving() {
       clearTimeout(removalTimers.current.get(item.id));
       removalTimers.current.delete(item.id);
-      setPending((list) => {
-        const rest = list.filter((p) => p.id !== item.id);
-        return [...rest.slice(0, index), item, ...rest.slice(index)];
-      });
       setLeavingIds((ids) => ids.filter((id) => id !== item.id));
     }
 
     function save(status: "confirmed" | "declined" | "pending") {
       setMomentStatus(item.id, status).catch((e: unknown) => {
-        if (status !== "pending") restore();
+        if (status !== "pending") finishLeaving();
         setToast({ id: Date.now(), message: `Couldn't save: ${errorMessage(e)}` });
       });
     }
 
     save(action === "confirm" ? "confirmed" : "declined");
 
-    setLeavingIds((ids) => [...ids, item.id]);
-    removalTimers.current.set(
-      item.id,
-      setTimeout(() => {
-        removalTimers.current.delete(item.id);
-        setPending((list) => list.filter((p) => p.id !== item.id));
-        setLeavingIds((ids) => ids.filter((id) => id !== item.id));
-      }, ROW_LEAVE_MS),
-    );
+    clearTimeout(removalTimers.current.get(item.id));
+    setLeavingIds((ids) => ids.includes(item.id) ? ids : [...ids, item.id]);
+    removalTimers.current.set(item.id, setTimeout(finishLeaving, ROW_LEAVE_MS));
 
     setToast({
       id: Date.now(),
@@ -67,8 +58,7 @@ export function usePendingReview(moments: MomentRecord[], loaded: boolean) {
           : `Declined ${item.studentName}'s “${item.title}”`,
       undo: () => {
         save("pending");
-        // Undo can land before the collapse finishes, so restore also stops the pending removal
-        restore();
+        finishLeaving();
         setToast(null);
       },
     });
@@ -78,7 +68,7 @@ export function usePendingReview(moments: MomentRecord[], loaded: boolean) {
     pending,
     leavingIds,
     /** Pending rows not on their way out */
-    pendingCount: pending.length - leavingIds.length,
+    pendingCount: pending.filter((moment) => !leavingIds.includes(moment.id)).length,
     resolve,
     toast,
     dismissToast: () => setToast(null),

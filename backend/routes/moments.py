@@ -112,8 +112,10 @@ def to_record(row: dict) -> dict:
 
 
 def get_record(db: Client, moment_id: str) -> dict:
-    row = db.table("moments").select(MOMENT_COLUMNS).eq("id", moment_id).execute().data[0]
-    return to_record(row)
+    rows = db.table("moments").select(MOMENT_COLUMNS).eq("id", moment_id).execute().data
+    if not rows:
+        raise HTTPException(404, "Moment not found")
+    return to_record(rows[0])
 
 
 def find_professor_id(db: Client, email: str) -> str:
@@ -277,3 +279,22 @@ def edit_moment(
 
     db.table("moments").update(changes).eq("id", current["id"]).eq("student_id", profile["id"]).execute()
     return get_record(db, current["id"])
+
+
+@router.delete("/{moment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_moment(
+    moment_id: UUID,
+    profile: dict = Depends(get_current_profile),
+    db: Client = Depends(get_db),
+):
+    """Permanently delete a moment that the caller logged."""
+    rows = (
+        db.table("moments")
+        .delete()
+        .eq("id", str(moment_id))
+        .eq("student_id", profile["id"])
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(404, "Moment not found")

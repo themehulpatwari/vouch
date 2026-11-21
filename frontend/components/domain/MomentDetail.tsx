@@ -127,7 +127,7 @@ export function MomentDetailView({ moment: cached, as, currentEmail, backLink }:
             </dl>
 
             {as === "professor" && <MomentReview moment={moment} />}
-            {as === "student" && <MomentEditor moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
+            {as === "student" && <MomentEditor key={moment.id} moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
           </SectionCard>
 
           <SupportingMaterialsView key={moment.id} moment={moment} editable={as === "student" && moment.status === "pending"} />
