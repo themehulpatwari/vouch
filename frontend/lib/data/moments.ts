@@ -23,16 +23,21 @@ export type MomentsState = {
 const byNewest = (a: MomentRecord, b: MomentRecord) => b.date.localeCompare(a.date);
 const EMPTY: MomentRecord[] = [];
 const INITIAL: MomentsState = { moments: EMPTY, loaded: false, error: null };
+const PROFESSOR_REFRESH_MS = 15_000;
 
 const lists = new Map<string, MomentsState>();
-const listeners = new Map<string, Set<() => void>>();
+const subscriptions = new Map<string, { listeners: Set<() => void>; stop: () => void }>();
+const latestLoads = new Map<string, symbol>();
+const deletedMomentIds = new Set<string>();
 
-const keyFor = (email: string, as: Side) => `${as}:${email}`;
+const keyFor = (email: string, view: Side) => `${view}:${email}`;
 const read = (key: string) => lists.get(key) ?? INITIAL;
 
 function write(key: string, next: MomentsState) {
-  lists.set(key, next);
-  listeners.get(key)?.forEach((listener) => listener());
+  // A list request already in flight can still return a just-deleted moment.
+  const moments = next.moments.filter((moment) => !deletedMomentIds.has(moment.id));
+  lists.set(key, { ...next, moments });
+  subscriptions.get(key)?.listeners.forEach((listener) => listener());
 }
 
 function setMoments(key: string, update: (moments: MomentRecord[]) => MomentRecord[]) {
@@ -40,30 +45,53 @@ function setMoments(key: string, update: (moments: MomentRecord[]) => MomentReco
   write(key, { ...current, moments: update(current.moments).toSorted(byNewest) });
 }
 
-async function load(key: string, as: Side) {
+async function load(key: string, view: Side) {
+  const request = Symbol();
+  latestLoads.set(key, request);
   try {
-    const moments = await apiFetch<MomentRecord[]>(`/api/moments?as=${as}`);
-    write(key, { moments: moments.toSorted(byNewest), loaded: true, error: null });
+    const moments = await apiFetch<MomentRecord[]>(`/api/moments?as=${view}`);
+    if (latestLoads.get(key) === request) {
+      write(key, { moments: moments.toSorted(byNewest), loaded: true, error: null });
+    }
   } catch (error) {
-    write(key, { ...read(key), loaded: true, error: errorMessage(error) });
+    if (latestLoads.get(key) === request) {
+      write(key, { ...read(key), loaded: true, error: errorMessage(error) });
+    }
+  } finally {
+    if (latestLoads.get(key) === request) latestLoads.delete(key);
   }
 }
 
-function subscribe(key: string, as: Side, listener: () => void) {
-  let set = listeners.get(key);
-  if (!set) listeners.set(key, (set = new Set()));
-  set.add(listener);
-  // First page showing this list: fetch fresh data
-  if (set.size === 1) void load(key, as);
+function subscribe(key: string, view: Side, listener: () => void) {
+  let subscription = subscriptions.get(key);
+  if (!subscription) {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load(key, view);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = view === "professor" ? window.setInterval(() => {
+      if (!latestLoads.has(key)) onVisible();
+    }, PROFESSOR_REFRESH_MS) : undefined;
+    subscription = {
+      listeners: new Set(),
+      stop: () => {
+        window.clearInterval(timer);
+        document.removeEventListener("visibilitychange", onVisible);
+      },
+    };
+    subscriptions.set(key, subscription);
+    void load(key, view);
+  }
 
-  // Back to the tab: pick up anything confirmed or sent in the meantime
-  const onVisible = () => {
-    if (document.visibilityState === "visible") void load(key, as);
-  };
-  document.addEventListener("visibilitychange", onVisible);
+  const { listeners, stop } = subscription;
+  listeners.add(listener);
   return () => {
-    set.delete(listener);
-    document.removeEventListener("visibilitychange", onVisible);
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      stop();
+      subscriptions.delete(key);
+      latestLoads.delete(key);
+    }
   };
 }
 
@@ -72,9 +100,9 @@ function subscribe(key: string, as: Side, listener: () => void) {
  * first, plus whether they've loaded. The backend picks them by the signed-in account; the
  * email only keeps each account's list separate.
  */
-export function useMoments(email: string, as: Side): MomentsState {
-  const key = keyFor(email, as);
-  const sub = useCallback((listener: () => void) => subscribe(key, as, listener), [key, as]);
+export function useMoments(email: string, view: Side): MomentsState {
+  const key = keyFor(email, view);
+  const sub = useCallback((listener: () => void) => subscribe(key, view, listener), [key, view]);
   return useSyncExternalStore(sub, () => read(key), () => INITIAL);
 }
 
@@ -116,15 +144,28 @@ export async function createVouchRequest(student: CurrentUser, input: NewMoment)
   return record;
 }
 
+export async function deleteMoment(id: string) {
+  await apiFetch<null>(`/api/moments/${encodeURIComponent(id)}`, { method: "DELETE" });
+  deletedMomentIds.add(id);
+  for (const [key, state] of lists) {
+    if (state.moments.some((moment) => moment.id === id)) write(key, state);
+  }
+}
+
 /**
  * A professor confirms or declines a request, or Undo puts it back to pending. The change
  * shows right away; if the backend refuses it, it's rolled back and this throws.
  */
 export async function setMomentStatus(id: string, status: MomentStatus) {
-  const keys = [...lists.keys()].filter((k) => read(k).moments.some((m) => m.id === id));
-  const before = new Map(keys.map((k) => [k, read(k).moments]));
-  const replace = (next: (m: MomentRecord) => MomentRecord) =>
-    keys.forEach((k) => setMoments(k, (moments) => moments.map((m) => (m.id === id ? next(m) : m))));
+  const before = [...lists].flatMap(([key, { moments }]) => {
+    const moment = moments.find((item) => item.id === id);
+    return moment ? [{ key, status: moment.status }] : [];
+  });
+  const replace = (next: (m: MomentRecord, previous: MomentStatus) => MomentRecord) => {
+    before.forEach(({ key, status: previous }) => {
+      setMoments(key, (moments) => moments.map((m) => (m.id === id ? next(m, previous) : m)));
+    });
+  };
 
   replace((m) => ({ ...m, status }));
   try {
@@ -134,7 +175,7 @@ export async function setMomentStatus(id: string, status: MomentStatus) {
     });
     replace(() => saved);
   } catch (error) {
-    before.forEach((moments, k) => setMoments(k, () => moments));
+    replace((moment, previous) => moment.status === status ? { ...moment, status: previous } : moment);
     throw error;
   }
 }
