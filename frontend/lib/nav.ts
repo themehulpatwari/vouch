@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   CircleCheck,
   Clock,
   FileText,
@@ -20,7 +19,6 @@ export const NAV: Record<Role, RoleNav> = {
   student: {
     items: [
       { label: "Dashboard", href: "/student/dashboard", icon: House },
-      { label: "Courses", href: "/student/courses", icon: BookOpen },
       { label: "Moments", href: "/student/moments", icon: FileText },
     ],
     settings: { label: "Settings", href: "/student/settings", icon: Settings },
@@ -30,7 +28,6 @@ export const NAV: Record<Role, RoleNav> = {
     items: [
       { label: "Dashboard", href: "/professor/dashboard", icon: House },
       { label: "My Students", href: "/professor/students", icon: Users },
-      { label: "Courses", href: "/professor/courses", icon: BookOpen },
       { label: "Pending Confirmations", href: "/professor/pending", icon: Clock },
       { label: "Confirmed Moments", href: "/professor/confirmed", icon: CircleCheck },
     ],
