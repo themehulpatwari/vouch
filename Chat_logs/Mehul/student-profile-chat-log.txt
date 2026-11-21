@@ -1,0 +1,63 @@
+Claude Code chat log - Mehul Patwari
+Project: vouch (CS320)
+Date: 2026-11-21
+Branch: backend/profile
+Task: student profile page (database + backend)
+
+==============================================================================
+PROMPT 1 - database and backend for the profile page
+==============================================================================
+
+my task is to create backend for a possible profile page. also one more thing, it might/might not exist for database as well so we need to first check and change database and then we need to setup backend for profile. the profile will be for students and have the following:
+view only link for students to share
+add/edit bio
+graduation date
+link for linkedin and GitHub
+. also one more thing: i dont know how much of it affects us but students should be able to share a readable only page of profile so other people can see moments and profile info
+
+Decisions (my answers to Claude's questions):
+1. Graduation date: month + year (replaces the unused grad_year column).
+2. Share link: random token, always on.
+3. Public page shows only confirmed moments.
+4. Each public moment shows title, type, course, date, description and the
+   professor's name. No emails, comments or attachments.
+
+What was done:
+- Checked the live database: profiles had major and grad_year but no bio,
+  links or share token. No profile had grad_year set.
+- New migration backend/supabase/migrations/20261121000000_student_profile.sql:
+  adds bio (max 500), graduation_date (1st of the month), linkedin_url and
+  github_url (must be on linkedin.com / github.com), and share_token (random
+  uuid, unique, every profile gets one). Drops grad_year.
+- backend/routes/profiles.py:
+  - GET /api/profiles/me now returns bio, graduationDate ("2027-05"),
+    linkedinUrl, githubUrl and shareToken.
+  - PATCH /api/profiles/me edits major, bio, graduation month and links; only
+    the sent fields change, null or "" clears one. Links are normalized
+    (https:// added, trailing / dropped) and other sites get a 400.
+  - GET /api/profiles/public/{shareToken}: no sign-in needed. Returns the
+    student's profile and confirmed moments only; no emails. Unknown tokens and
+    non-students get 404.
+- Moved display_name into routes/profiles.py (moments.py and comments.py import
+  it from there) so profiles.py can use it without a circular import.
+- backend/docs/profiles.md documents all three endpoints.
+- frontend/lib/types.ts: Profile, ProfileEdit and PublicProfile types.
+
+==============================================================================
+PROMPT 2 - check the database, record the requests drop
+==============================================================================
+
+i ran it and you can change the sql schema
+
+What was done:
+- I ran the profile migration in the Supabase SQL Editor. Claude then checked
+  the live database: the new columns exist, all 8 profiles got a unique share
+  token, bad links, a mid-month graduation date and a 501-character bio are
+  rejected, and the public key still can't read profiles.
+- Called GET /api/profiles/public/{token} against the live data: a student's
+  page loads with no emails in it, and a professor's token or an unknown one
+  gets 404.
+- The requests table was already gone from the live database but the
+  migrations still created it. New migration
+  backend/supabase/migrations/20261121010000_drop_requests.sql records the drop
+  ("drop table if exists", so it's a no-op on the live database).

@@ -1,6 +1,14 @@
-"""The signed-in user's profile. Other routers depend on get_current_profile."""
+"""Profiles: the signed-in user's own profile, and the read-only page a student shares.
 
-from fastapi import APIRouter, Depends
+Other routers depend on get_current_profile.
+"""
+
+from typing import Annotated
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import Field, StringConstraints
 from supabase import Client
 
 from db import get_db
@@ -8,6 +16,12 @@ from routes.auth import get_current_user
 from schemas import CamelModel
 
 router = APIRouter(prefix="/api/profiles", tags=["profiles"])
+
+# "2027-05" (what <input type="month"> gives). Stored as 2027-05-01.
+GraduationMonth = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+
+# What the public page reads. email is only the fallback for a missing name, never sent.
+PUBLIC_COLUMNS = "id, full_name, email, avatar_url, major, bio, graduation_date, linkedin_url, github_url"
 
 
 class Profile(CamelModel):
@@ -18,7 +32,44 @@ class Profile(CamelModel):
     first_name: str
     avatar_url: str | None
     major: str | None
-    grad_year: int | None
+    bio: str | None
+    graduation_date: str | None
+    linkedin_url: str | None
+    github_url: str | None
+    # The public page is /api/profiles/public/{share_token}
+    share_token: str
+
+
+class ProfileEdit(CamelModel):
+    """Only the fields being changed are sent. null or "" clears a field."""
+
+    major: str | None = Field(default=None, max_length=100)
+    bio: str | None = Field(default=None, max_length=500)
+    graduation_date: GraduationMonth | None = None
+    linkedin_url: str | None = Field(default=None, max_length=200)
+    github_url: str | None = Field(default=None, max_length=200)
+
+
+class PublicMoment(CamelModel):
+    id: str
+    title: str
+    type: str
+    course_code: str
+    date: str
+    description: str | None = None
+    # None only if the professor's account was deleted
+    professor_name: str | None = None
+
+
+class PublicProfile(CamelModel):
+    full_name: str
+    avatar_url: str | None = None
+    major: str | None = None
+    bio: str | None = None
+    graduation_date: str | None = None
+    linkedin_url: str | None = None
+    github_url: str | None = None
+    moments: list[PublicMoment]
 
 
 def get_current_profile(
@@ -60,6 +111,123 @@ def first_name(profile: dict) -> str:
     return profile["email"].split("@")[0]
 
 
+def display_name(person: dict) -> str:
+    """Their name, or the part of their email before the @ if they have none."""
+    return person.get("full_name") or person["email"].split("@")[0]
+
+
+def graduation_month(value: str | None) -> str | None:
+    """'2027-05-01' (the column) -> '2027-05' (what the API sends and accepts)."""
+    return value[:7] if value else None
+
+
+def to_profile(row: dict) -> dict:
+    return {
+        **row,
+        "first_name": first_name(row),
+        "graduation_date": graduation_month(row.get("graduation_date")),
+        "share_token": str(row["share_token"]),
+    }
+
+
+def clean_link(value: str | None, site: str, label: str) -> str | None:
+    """Normalize a LinkedIn or GitHub link, or None to clear it.
+
+    'linkedin.com/in/dat' and 'http://www.linkedin.com/in/dat/' both become
+    'https://www.linkedin.com/in/dat'. Raises 400 (shown as-is by the frontend) if
+    the link is for another site or has no path.
+    """
+    value = (value or "").strip()
+    if not value:
+        return None
+    if "://" not in value:
+        value = f"https://{value}"
+    parts = urlsplit(value)
+    host = (parts.hostname or "").lower()
+    path = parts.path.rstrip("/")
+    if parts.scheme not in ("http", "https") or host not in (site, f"www.{site}") or not path:
+        raise HTTPException(400, f"Enter a {label} link, like https://{site}/your-name.")
+    return f"https://{host}{path}"
+
+
 @router.get("/me", response_model=Profile)
 def get_my_profile(profile: dict = Depends(get_current_profile)):
-    return {**profile, "first_name": first_name(profile)}
+    return to_profile(profile)
+
+
+@router.patch("/me", response_model=Profile)
+def edit_my_profile(
+    body: ProfileEdit,
+    profile: dict = Depends(get_current_profile),
+    db: Client = Depends(get_db),
+):
+    """Change the caller's bio, major, graduation month or links."""
+    sent = body.model_dump(exclude_unset=True)
+    changes = {}
+    for column in ("major", "bio"):
+        if column in sent:
+            changes[column] = (sent[column] or "").strip() or None
+    if "graduation_date" in sent:
+        changes["graduation_date"] = f"{body.graduation_date}-01" if body.graduation_date else None
+    if "linkedin_url" in sent:
+        changes["linkedin_url"] = clean_link(body.linkedin_url, "linkedin.com", "LinkedIn")
+    if "github_url" in sent:
+        changes["github_url"] = clean_link(body.github_url, "github.com", "GitHub")
+
+    if not changes:
+        return to_profile(profile)
+    row = db.table("profiles").update(changes).eq("id", profile["id"]).execute().data[0]
+    return to_profile(row)
+
+
+@router.get("/public/{share_token}", response_model=PublicProfile, response_model_exclude_none=True)
+def get_public_profile(share_token: UUID, db: Client = Depends(get_db)):
+    """A student's read-only page: no sign-in needed, anyone with the link can see it.
+
+    Shows their profile and the moments professors have confirmed. Emails, pending
+    and declined moments, comments and attachments stay private.
+    """
+    rows = (
+        db.table("profiles")
+        .select(PUBLIC_COLUMNS)
+        .eq("share_token", str(share_token))
+        .eq("role", "student")
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(404, "Profile not found")
+    student = rows[0]
+
+    moments = (
+        db.table("moments")
+        .select("id, title, type, occurred_on, description, course:courses(code), "
+                "voucher:profiles!voucher_id(full_name, email)")
+        .eq("student_id", student["id"])
+        .eq("status", "confirmed")
+        .order("occurred_on", desc=True)
+        .order("created_at", desc=True)
+        .execute()
+        .data
+    )
+    return {
+        "full_name": display_name(student),
+        "avatar_url": student.get("avatar_url"),
+        "major": student.get("major"),
+        "bio": student.get("bio"),
+        "graduation_date": graduation_month(student.get("graduation_date")),
+        "linkedin_url": student.get("linkedin_url"),
+        "github_url": student.get("github_url"),
+        "moments": [
+            {
+                "id": m["id"],
+                "title": m["title"],
+                "type": m["type"],
+                "course_code": m["course"]["code"],
+                "date": m["occurred_on"],
+                "description": m.get("description"),
+                "professor_name": display_name(m["voucher"]) if m.get("voucher") else None,
+            }
+            for m in moments
+        ],
+    }

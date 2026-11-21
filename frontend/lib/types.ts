@@ -84,6 +84,43 @@ export type CurrentUser = {
   avatarUrl?: string;
 };
 
+/** The signed-in user's profile, from GET /api/profiles/me */
+export type Profile = {
+  id: string;
+  role: "student" | "professor" | "ta" | "uca" | "other";
+  email: string;
+  fullName: string | null;
+  firstName: string;
+  avatarUrl: string | null;
+  major: string | null;
+  bio: string | null;
+  /** Month, e.g. "2027-05" */
+  graduationDate: string | null;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  /** Makes the share link; GET /api/profiles/public/{shareToken} is the public page */
+  shareToken: string;
+};
+
+/** Fields PATCH /api/profiles/me accepts. Send only the ones being changed; null or "" clears one. */
+export type ProfileEdit = Partial<
+  Pick<Profile, "major" | "bio" | "graduationDate" | "linkedinUrl" | "githubUrl">
+>;
+
+/** A student's read-only page, from GET /api/profiles/public/{shareToken}. No sign-in needed. */
+export type PublicProfile = {
+  fullName: string;
+  avatarUrl?: string;
+  major?: string;
+  bio?: string;
+  /** Month, e.g. "2027-05" */
+  graduationDate?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  /** Only moments a professor confirmed, newest first */
+  moments: (Omit<Moment, "status"> & { description?: string; professorName?: string })[];
+};
+
 /** A supporting file saved only in this browser. */
 export type LocalAttachmentRecord = {
   id: string;
