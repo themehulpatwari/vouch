@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
 from pydantic import Field, model_validator
 from pydantic.alias_generators import to_camel
 from supabase import Client
@@ -18,6 +18,7 @@ from routes.auth import UNIVERSITY_EMAIL_DOMAIN
 from routes.courses import find_or_create_course
 from routes.profiles import get_current_profile
 from schemas import CamelModel, NonEmptyStr
+from emails import notify_students_of_vouch
 
 router = APIRouter(prefix="/api/moments", tags=["moments"])
 
@@ -197,6 +198,7 @@ def log_moment(
 def set_moment_status(
     moment_id: UUID,
     body: StatusChange,
+    background_tasks: BackgroundTasks,
     profile: dict = Depends(get_current_profile),
     db: Client = Depends(get_db),
 ):
@@ -218,7 +220,10 @@ def set_moment_status(
     )
     if not rows:
         raise HTTPException(404, "Moment not found")
-    return get_record(db, rows[0]["id"])
+    record = get_record(db, rows[0]["id"])
+    if body.status == "confirmed":
+        background_tasks.add_task(notify_students_of_vouch, record)
+    return record
 
 
 @router.patch("/{moment_id}", response_model=MomentRecord, response_model_exclude_none=True)

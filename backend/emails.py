@@ -128,3 +128,21 @@ def notify_professor_of_rejection(approval: dict) -> bool:
         with more detail about the courses you teach.</p>
     """
     return send_email([approval["email"]], "Update on your Vouch professor access request", body)
+
+
+def notify_students_of_vouch(moment: dict) -> bool:
+    """Tell the student their moment was approved.
+
+    Pass the moment record returned by routes.moments.get_record, which includes
+    the student's email/name as well as the moment title.
+    """
+    name = html.escape(moment.get("student_name") or "there")
+    title = html.escape(moment.get("title") or "your moment")
+    body = f"""
+        <p>Hi {name},</p>
+        <p>Your moment titled {title} has been approved.</p>"""
+    return send_email(
+        [moment["student_email"]],
+        "Your Vouch moment has been approved",
+        body,
+    )
