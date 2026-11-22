@@ -10,7 +10,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormMessage } from "@/components/ui/FormMessage";
-import { Input, Textarea } from "@/components/ui/Input";
+import { Input, Select, Textarea } from "@/components/ui/Input";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { errorMessage } from "@/lib/format";
 import {
@@ -131,6 +131,8 @@ function ProfileEditor({ profile, onCancel, onSaved }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const [year, month] = draft.graduationDate.split("-");
+    if (!year !== !month) return setError("Choose both a month and a year for graduation, or clear both.");
     const changes = changesFrom(profile, draft);
     if (!Object.keys(changes).length) return onSaved(profile);
     setSaving(true);
@@ -144,7 +146,7 @@ function ProfileEditor({ profile, onCancel, onSaved }: {
         <Textarea label="Bio" maxLength={PROFILE_LIMITS.bio} value={draft.bio} onChange={set("bio")} hint={`${draft.bio.length}/${PROFILE_LIMITS.bio} characters`} placeholder="Tell your professors about your interests, goals, and experience." />
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label="Major" maxLength={PROFILE_LIMITS.major} value={draft.major} onChange={set("major")} placeholder="Computer Science" />
-          <Input label="Expected graduation" type="month" min="1900-01" max="2200-12" value={draft.graduationDate} onChange={set("graduationDate")} />
+          <GraduationField value={draft.graduationDate} onChange={(graduationDate) => setDraft({ ...draft, graduationDate })} />
           {LINK_FIELDS.map(({ key, label, placeholder }) => (
             <Input key={key} label={label} inputMode="url" autoComplete="url" maxLength={PROFILE_LIMITS.link} value={draft[key]} placeholder={placeholder} onChange={set(key)} />
           ))}
@@ -157,5 +159,36 @@ function ProfileEditor({ profile, onCancel, onSaved }: {
         </div>
       </form>
     </SectionCard>
+  );
+}
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1).padStart(2, "0"),
+  label: new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, i, 1)),
+}));
+
+/**
+ * Month and year dropdowns. Not <input type="month">: Safari and Firefox show that as a
+ * plain text box, where "2028" gets typed and the backend rejects it.
+ * value is "2027-05", "" when cleared, or "2027-" / "-05" while only one is picked.
+ */
+function GraduationField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [year = "", month = ""] = value.split("-");
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: 15 }, (_, i) => String(thisYear - 6 + i));
+  // Keep a saved year that's outside the range
+  if (year && !years.includes(year)) years.unshift(year);
+  const update = (y: string, m: string) => onChange(y || m ? `${y}-${m}` : "");
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Select label="Graduation month" value={month} onChange={(e) => update(year, e.target.value)}>
+        <option value="">Month</option>
+        {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+      </Select>
+      <Select label="Graduation year" value={year} onChange={(e) => update(e.target.value, month)}>
+        <option value="">Year</option>
+        {years.map((y) => <option key={y} value={y}>{y}</option>)}
+      </Select>
+    </div>
   );
 }
