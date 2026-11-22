@@ -34,10 +34,24 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    // FastAPI puts the reason in `detail`
-    throw new ApiError(res.status, typeof body?.detail === "string" ? body.detail : res.statusText);
+    throw new ApiError(res.status, detailMessage(body?.detail) ?? res.statusText);
   }
   return body as T;
+}
+
+/**
+ * FastAPI puts the reason in `detail`: a string from HTTPException, or for a request that
+ * fails validation (422), a list like [{ loc: ["body", "graduationDate"], msg: "..." }].
+ */
+function detailMessage(detail: unknown): string | null {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length) {
+    const field = detail[0]?.loc?.at(-1);
+    return typeof field === "string"
+      ? `Check the ${field.replace(/([A-Z])/g, " $1").toLowerCase()} field and try again.`
+      : "Check the form and try again.";
+  }
+  return null;
 }
 
 type MeResponse = {

@@ -1,0 +1,27 @@
+Claude Code chat log - Mehul Patwari
+Project: vouch (CS320)
+Date: 2026-11-22
+Branch: big-fix/profile
+Task: fix "Unprocessable Entity" when saving the student profile
+
+==============================================================================
+PROMPT 1 - profile save bug
+==============================================================================
+
+[screenshot of the Edit profile form: Expected graduation shows "2028", red
+"Unprocessable Entity" message after Save profile]
+can you check this bug and problem in profile page.
+
+What Claude found:
+- Expected graduation was an <input type="month">. Safari doesn't support that
+  type and shows a plain text box, so "2028" could be typed. The backend only
+  accepts a month like "2028-05", so it answered 422.
+- The message was unhelpful because a FastAPI 422 sends a list in `detail`, not
+  a string, so the frontend fell back to the status text "Unprocessable Entity".
+
+What was done:
+- Replaced the month input with Graduation month and Graduation year dropdowns
+  (works in every browser). Picking only one of them shows "Choose both a month
+  and a year for graduation, or clear both." instead of sending it.
+- lib/api.ts: a 422 now names the field, e.g. "Check the graduation date field
+  and try again.", instead of "Unprocessable Entity".

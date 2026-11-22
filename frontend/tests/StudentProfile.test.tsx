@@ -46,7 +46,8 @@ it("should send only the changed fields and show what the backend saved", async 
   render(<StudentProfileScreen />);
   fireEvent.click(await screen.findByRole("button", { name: "Edit profile" }));
   fireEvent.change(screen.getByLabelText("Bio"), { target: { value: "  Computer science student " } });
-  fireEvent.change(screen.getByLabelText("Expected graduation"), { target: { value: "2027-05" } });
+  fireEvent.change(screen.getByLabelText("Graduation month"), { target: { value: "05" } });
+  fireEvent.change(screen.getByLabelText("Graduation year"), { target: { value: "2027" } });
   fireEvent.change(screen.getByLabelText("LinkedIn"), { target: { value: "linkedin.com/in/dat" } });
   fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
