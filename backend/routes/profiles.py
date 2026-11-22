@@ -50,6 +50,19 @@ class ProfileEdit(CamelModel):
     github_url: str | None = Field(default=None, max_length=200)
 
 
+class StudentProfile(CamelModel):
+    """A student's profile as a professor they've been asked to vouch for sees it."""
+
+    full_name: str
+    email: str
+    avatar_url: str | None = None
+    major: str | None = None
+    bio: str | None = None
+    graduation_date: str | None = None
+    linkedin_url: str | None = None
+    github_url: str | None = None
+
+
 class PublicMoment(CamelModel):
     id: str
     title: str
@@ -178,6 +191,48 @@ def edit_my_profile(
         return to_profile(profile)
     row = db.table("profiles").update(changes).eq("id", profile["id"]).execute().data[0]
     return to_profile(row)
+
+
+@router.get("/students/{email}", response_model=StudentProfile, response_model_exclude_none=True)
+def get_student_profile(
+    email: str,
+    profile: dict = Depends(get_current_profile),
+    db: Client = Depends(get_db),
+):
+    """A student's profile, for a professor that student has asked to vouch for a moment.
+
+    Anyone else gets the same 404 as for an unknown email, so this can't be used to
+    check who has an account.
+    """
+    rows = (
+        db.table("profiles")
+        .select(PUBLIC_COLUMNS)
+        .eq("email", email.strip().lower())
+        .eq("role", "student")
+        .execute()
+        .data
+    )
+    if not rows:
+        raise HTTPException(404, "Student not found")
+    student = rows[0]
+
+    asked = (
+        db.table("moments")
+        .select("id")
+        .eq("student_id", student["id"])
+        .eq("voucher_id", profile["id"])
+        .limit(1)
+        .execute()
+        .data
+    )
+    if not asked:
+        raise HTTPException(404, "Student not found")
+
+    return {
+        **student,
+        "full_name": display_name(student),
+        "graduation_date": graduation_month(student.get("graduation_date")),
+    }
 
 
 @router.get("/public/{share_token}", response_model=PublicProfile, response_model_exclude_none=True)

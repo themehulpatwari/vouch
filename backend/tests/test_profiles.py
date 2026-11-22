@@ -150,3 +150,52 @@ def test_public_profile_unknown_token_is_404():
     public_db([])
     assert client.get(f"/api/profiles/public/{TOKEN}").status_code == 404
     assert client.get("/api/profiles/public/not-a-uuid").status_code == 422
+
+
+def student_db(students, asked):
+    """profiles returns `students` for the email lookup; moments returns `asked`."""
+    tables = {"profiles": MagicMock(), "moments": MagicMock()}
+    (tables["profiles"].select.return_value.eq.return_value.eq.return_value
+        .execute.return_value.data) = list(students)
+    (tables["moments"].select.return_value.eq.return_value.eq.return_value
+        .limit.return_value.execute.return_value.data) = list(asked)
+    db = MagicMock()
+    db.table.side_effect = lambda name: tables[name]
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_profile] = lambda: {**PROFILE, "id": "prof1", "role": "professor"}
+    return tables
+
+
+def test_professor_sees_profile_of_student_who_asked_them():
+    student = {**PROFILE, "bio": "Hi", "linkedin_url": "https://linkedin.com/in/dat"}
+    tables = student_db([student], [{"id": "m1"}])
+    res = client.get("/api/profiles/students/DNguyen@umass.edu")
+    assert res.status_code == 200
+    assert res.json() == {
+        "fullName": "Dat Nguyen",
+        "email": "dnguyen@umass.edu",
+        "bio": "Hi",
+        "graduationDate": "2027-05",
+        "linkedinUrl": "https://linkedin.com/in/dat",
+    }
+    assert "shareToken" not in res.json()
+    tables["profiles"].select.return_value.eq.assert_called_once_with("email", "dnguyen@umass.edu")
+    tables["profiles"].select.return_value.eq.return_value.eq.assert_called_once_with("role", "student")
+    tables["moments"].select.return_value.eq.assert_called_once_with("student_id", "u1")
+    tables["moments"].select.return_value.eq.return_value.eq.assert_called_once_with("voucher_id", "prof1")
+
+
+def test_student_profile_is_404_unless_they_asked_this_professor():
+    student_db([PROFILE], [])
+    res = client.get("/api/profiles/students/dnguyen@umass.edu")
+    assert res.status_code == 404
+    assert res.json()["detail"] == "Student not found"
+
+
+def test_student_profile_unknown_email_is_404():
+    student_db([], [])
+    assert client.get("/api/profiles/students/nobody@umass.edu").status_code == 404
+
+
+def test_student_profile_needs_sign_in():
+    assert client.get("/api/profiles/students/dnguyen@umass.edu").status_code == 401
