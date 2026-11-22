@@ -1,29 +1,34 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, FileCheck2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useCurrentUser } from "@/components/auth/AuthGate";
+import { MomentRow } from "@/components/domain/MomentRow";
 import { TopBar } from "@/components/layout/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonStyles } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { Input, Textarea } from "@/components/ui/Input";
 import { SectionCard } from "@/components/ui/SectionCard";
-import { safeProfileUrl, saveStudentProfile, useStudentProfile, type StudentProfile } from "@/lib/student-profiles";
+import { errorMessage } from "@/lib/format";
+import {
+  changesFrom, formatGraduation, formFrom, PROFILE_LIMITS, profileShareUrl, type ProfileFields,
+  type ProfileForm, safeProfileUrl, saveMyProfile, useMyProfile,
+} from "@/lib/student-profiles";
+import type { Profile, PublicProfile } from "@/lib/types";
 
 const LINK_FIELDS = [
-  { key: "linkedinUrl", label: "LinkedIn", placeholder: "https://www.linkedin.com/in/your-name" },
-  { key: "githubUrl", label: "GitHub", placeholder: "https://github.com/your-name" },
-  { key: "websiteUrl", label: "Personal website", placeholder: "https://your-website.com" },
+  { key: "linkedinUrl", label: "LinkedIn", placeholder: "linkedin.com/in/your-name" },
+  { key: "githubUrl", label: "GitHub", placeholder: "github.com/your-name" },
 ] as const;
 
+/** A student's profile, read-only. Shared by the student's own page, professors, and the public page. */
 export function ProfileDetails({ name, email, avatarUrl, profile }: {
-  name: string; email: string; avatarUrl?: string; profile: StudentProfile;
+  name: string; email?: string; avatarUrl?: string | null; profile: ProfileFields;
 }) {
-  const graduation = /^\d{4}-(0[1-9]|1[0-2])$/.test(profile.graduationDate)
-    ? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
-      .format(new Date(`${profile.graduationDate}-01T00:00:00Z`)) : null;
+  const graduation = formatGraduation(profile.graduationDate);
   const links = LINK_FIELDS.flatMap((field) => {
     const href = safeProfileUrl(profile[field.key]);
     return href ? [{ ...field, href }] : [];
@@ -32,10 +37,16 @@ export function ProfileDetails({ name, email, avatarUrl, profile }: {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
       <SectionCard title="Student profile">
         <div className="flex items-center gap-3">
-          <Avatar name={name} src={avatarUrl} />
-          <div className="min-w-0"><p className="font-semibold break-words">{name}</p><p className="text-sm break-all text-muted">{email}</p></div>
+          <Avatar name={name} src={avatarUrl ?? undefined} />
+          <div className="min-w-0">
+            <p className="font-semibold break-words">{name}</p>
+            {email && <p className="text-sm break-all text-muted">{email}</p>}
+          </div>
         </div>
-        <dl className="mt-6 text-sm"><dt className="text-muted">Expected graduation</dt><dd className="mt-1 font-medium">{graduation ?? "Not added yet"}</dd></dl>
+        <dl className="mt-6 space-y-4 text-sm">
+          <div><dt className="text-muted">Major</dt><dd className="mt-1 font-medium break-words">{profile.major || "Not added yet"}</dd></div>
+          <div><dt className="text-muted">Expected graduation</dt><dd className="mt-1 font-medium">{graduation ?? "Not added yet"}</dd></div>
+        </dl>
       </SectionCard>
       <div className="space-y-5">
         <SectionCard title="About"><p className="text-sm whitespace-pre-wrap text-fg-secondary [overflow-wrap:anywhere]">{profile.bio || "No bio added yet."}</p></SectionCard>
@@ -51,9 +62,22 @@ export function ProfileDetails({ name, email, avatarUrl, profile }: {
   );
 }
 
+/** A student's professor-confirmed moments, from every professor. Shown to professors and on the public page. */
+export function ConfirmedMoments({ moments }: { moments: PublicProfile["moments"] }) {
+  return (
+    <SectionCard title={`Confirmed moments (${moments.length})`}>
+      {moments.length ? (
+        <div className="space-y-3">{moments.map((moment) => (
+          <MomentRow key={moment.id} moment={{ ...moment, status: "confirmed" }} person={moment.professorName ? `Confirmed by ${moment.professorName}` : undefined} />
+        ))}</div>
+      ) : <EmptyState icon={FileCheck2} color="green" title="No confirmed moments yet" description="Moments show here once a professor confirms them." />}
+    </SectionCard>
+  );
+}
+
 export function StudentProfileScreen() {
   const user = useCurrentUser();
-  const profile = useStudentProfile(user.email);
+  const { data: profile, loaded, error, replace } = useMyProfile();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   return (
@@ -62,43 +86,75 @@ export function StudentProfileScreen() {
         <Link href="/student/dashboard" className={buttonStyles({ variant: "outline" })}><ArrowLeft aria-hidden />Dashboard</Link>
       } />
       <div className="max-w-5xl space-y-5">
-        <p className="text-sm text-muted">Profile changes are saved in this browser only. They won’t sync to another device or browser.</p>
-        {saved && <FormMessage tone="info">Profile saved in this browser.</FormMessage>}
-        {editing ? <ProfileEditor initial={profile} email={user.email} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); setSaved(true); }} /> : <>
-          <Button onClick={() => { setEditing(true); setSaved(false); }}><Pencil aria-hidden />Edit profile</Button>
-          <ProfileDetails name={user.name} email={user.email} avatarUrl={user.avatarUrl} profile={profile} />
+        {error ? <FormMessage tone="error">{error}</FormMessage> : !loaded || !profile ? <p role="status" className="text-sm text-muted">Loading profile…</p> : <>
+          {saved && <FormMessage tone="info">Profile saved.</FormMessage>}
+          {editing ? (
+            <ProfileEditor profile={profile} onCancel={() => setEditing(false)} onSaved={(next) => { replace(next); setEditing(false); setSaved(true); }} />
+          ) : <>
+            <Button onClick={() => { setEditing(true); setSaved(false); }}><Pencil aria-hidden />Edit profile</Button>
+            <ProfileDetails name={profile.fullName || user.name} email={profile.email} avatarUrl={profile.avatarUrl ?? user.avatarUrl} profile={profile} />
+            <ShareLink shareToken={profile.shareToken} />
+          </>}
         </>}
       </div>
     </>
   );
 }
 
-function ProfileEditor({ initial, email, onCancel, onSaved }: {
-  initial: StudentProfile; email: string; onCancel: () => void; onSaved: () => void;
+function ShareLink({ shareToken }: { shareToken: string }) {
+  const url = profileShareUrl(shareToken);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  async function copy() {
+    try { await navigator.clipboard.writeText(url); setCopied(true); }
+    catch { setCopied(false); }
+  }
+  return (
+    <SectionCard title="Share your profile">
+      <p className="text-sm text-muted">Anyone with this link can see your profile and the moments professors have confirmed. Your email, pending moments, comments and attachments stay private.</p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <code className="min-w-0 flex-1 rounded-control border border-glass-border bg-glass-subtle px-3 py-2 text-xs break-all text-fg-secondary">{url}</code>
+        <Button variant="outline" size="sm" onClick={copy}>{copied ? <Check aria-hidden /> : <Copy aria-hidden />}{copied ? "Copied" : "Copy link"}</Button>
+        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonStyles({ variant: "outline", size: "sm" })}><ExternalLink aria-hidden />Open<span className="sr-only"> (opens in a new tab)</span></a>
+      </div>
+      {copied === false && <p className="mt-2 text-xs text-muted">Couldn’t copy automatically. Select the link above and copy it.</p>}
+    </SectionCard>
+  );
+}
+
+function ProfileEditor({ profile, onCancel, onSaved }: {
+  profile: Profile; onCancel: () => void; onSaved: (profile: Profile) => void;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState<ProfileForm>(() => formFrom(profile));
   const [error, setError] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [saving, setSaving] = useState(false);
+  const set = (key: keyof ProfileForm) => (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value });
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = { ...draft, bio: draft.bio.trim() };
-    for (const { key, label } of LINK_FIELDS) {
-      next[key] = draft[key].trim();
-      if (next[key] && !safeProfileUrl(next[key])) { setError(`Use a full http:// or https:// URL for ${label}.`); return; }
-    }
-    try { saveStudentProfile(email, next); onSaved(); }
-    catch { setError("Your browser couldn't save this profile. Check that browser storage is available, then try again."); }
+    const changes = changesFrom(profile, draft);
+    if (!Object.keys(changes).length) return onSaved(profile);
+    setSaving(true);
+    setError("");
+    try { onSaved(await saveMyProfile(changes)); }
+    catch (e) { setError(errorMessage(e)); setSaving(false); }
   }
   return (
     <SectionCard title="Edit profile">
       <form onSubmit={submit} className="space-y-5">
-        <Textarea label="Bio" maxLength={1000} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} hint={`${draft.bio.length}/1000 characters`} placeholder="Tell your professors about your interests, goals, and experience." />
-        <Input label="Expected graduation" type="month" min="1900-01" max="2200-12" value={draft.graduationDate} onChange={(e) => setDraft({ ...draft, graduationDate: e.target.value })} />
-        <div className="grid gap-5 sm:grid-cols-2">{LINK_FIELDS.map(({ key, label, placeholder }) => (
-          <Input key={key} label={label} type="url" maxLength={2048} value={draft[key]} placeholder={placeholder} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
-        ))}</div>
-        <p className="text-xs text-muted">All fields are optional. Clear a field to remove it from your profile.</p>
+        <Textarea label="Bio" maxLength={PROFILE_LIMITS.bio} value={draft.bio} onChange={set("bio")} hint={`${draft.bio.length}/${PROFILE_LIMITS.bio} characters`} placeholder="Tell your professors about your interests, goals, and experience." />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input label="Major" maxLength={PROFILE_LIMITS.major} value={draft.major} onChange={set("major")} placeholder="Computer Science" />
+          <Input label="Expected graduation" type="month" min="1900-01" max="2200-12" value={draft.graduationDate} onChange={set("graduationDate")} />
+          {LINK_FIELDS.map(({ key, label, placeholder }) => (
+            <Input key={key} label={label} inputMode="url" autoComplete="url" maxLength={PROFILE_LIMITS.link} value={draft[key]} placeholder={placeholder} onChange={set(key)} />
+          ))}
+        </div>
+        <p className="text-xs text-muted">All fields are optional. Clear a field to remove it from your profile. Your name and photo come from your Google account.</p>
         {error && <FormMessage tone="error">{error}</FormMessage>}
-        <div className="flex flex-wrap gap-3"><Button type="submit">Save profile</Button><Button variant="outline" onClick={onCancel}>Cancel</Button></div>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</Button>
+          <Button variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
+        </div>
       </form>
     </SectionCard>
   );

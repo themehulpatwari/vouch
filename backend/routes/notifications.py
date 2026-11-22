@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends
 from supabase import Client
 
 from db import get_db
+from roles import is_dual_role
 from routes.profiles import display_name, get_current_profile
 from schemas import CamelModel
 
@@ -123,7 +124,12 @@ def list_notifications(
     db: Client = Depends(get_db),
 ):
     """The caller's recent notifications, newest first: requests they received if they're
-    a professor, otherwise their moments that were confirmed or declined."""
+    a professor, otherwise their moments that were confirmed or declined. A dual-role
+    account (roles.py) gets both."""
+    if is_dual_role(profile):
+        both = request_notifications(db, profile) + student_notifications(db, profile)
+        both.sort(key=lambda item: item.get("date") or "", reverse=True)
+        return both[:MAX_NOTIFICATIONS]
     if profile["role"] == "professor":
         return request_notifications(db, profile)
     return student_notifications(db, profile)

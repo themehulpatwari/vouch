@@ -4,7 +4,7 @@ import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useCurrentUser } from "@/components/auth/AuthGate";
-import { ProfileDetails } from "@/components/domain/StudentProfileScreen";
+import { ConfirmedMoments, ProfileDetails } from "@/components/domain/StudentProfileScreen";
 import { TopBar } from "@/components/layout/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonStyles } from "@/components/ui/Button";
@@ -44,21 +44,18 @@ export function ProfessorStudents() {
 }
 
 export function ProfessorStudentProfile({ email }: { email: string }) {
-  const user = useCurrentUser();
-  const { moments, loaded, error } = useMoments(user.email, "professor");
-  const profile = useStudentProfile(email);
-  const student = moments.find((m) => normalizeEmail(m.studentEmail) === normalizeEmail(email));
+  const { data: student, loaded, error, notFound } = useStudentProfile(email);
   return (
     <>
       <TopBar title="Student Profile" subtitle="Review the student's background and supporting links." actions={
         <Link href="/professor/students" className={buttonStyles({ variant: "outline" })}><ArrowLeft aria-hidden />My Students</Link>
       } />
       <div className="max-w-5xl space-y-5">
-        {error ? <FormMessage tone="error">{error}</FormMessage> : !loaded ? <p role="status">Loading student…</p> : !student ? (
+        {error ? <FormMessage tone="error">{error}</FormMessage> : !loaded ? <p role="status">Loading student…</p> : notFound || !student ? (
           <EmptyState icon={Users} color="blue" title="Student not found" description="You can view students who have sent you a moment." />
         ) : <>
-          <p className="text-sm text-muted">Read-only profile preview. Bio, graduation date, and links show changes saved in this browser only; they don’t sync across accounts on other browsers or devices.</p>
-          <ProfileDetails name={student.studentName} email={student.studentEmail} profile={profile} />
+          <ProfileDetails name={student.fullName} email={student.email} avatarUrl={student.avatarUrl} profile={student} />
+          <ConfirmedMoments moments={student.moments} />
         </>}
       </div>
     </>

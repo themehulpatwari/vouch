@@ -4,6 +4,8 @@ Docs for `routes/approvals.py`. A professor asks for professor access, and an ad
 
 Requests are stored in `professor_approvals` (migration `20261102000000_professor_approvals.sql`).
 
+**Testing both sides with one account:** add the account's email to `DUAL_ROLE_EMAILS` in `backend/.env` (comma-separated), then restart the backend. That account then counts as a professor (it's `approved`, and students can ask it to vouch) *and* as a student (it has a public profile page, and professors can view its profile), whatever its `role` column says. Its notifications include both kinds. The checks are in `roles.py`. Leave it blank in production.
+
 | Endpoint | Who | Used by |
 | --- | --- | --- |
 | `POST /approvals` | anyone, no sign-in | `frontend/lib/professor-approval.ts` (`NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH=/approvals`) |

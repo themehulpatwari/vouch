@@ -115,7 +115,7 @@ def test_clean_link():
 
 def public_db(students, moments=()):
     tables = {name: MagicMock() for name in ("profiles", "moments")}
-    tables["profiles"].select.return_value.eq.return_value.eq.return_value.execute.return_value.data = list(students)
+    tables["profiles"].select.return_value.eq.return_value.execute.return_value.data = list(students)
     (tables["moments"].select.return_value.eq.return_value.eq.return_value
         .order.return_value.order.return_value.execute.return_value.data) = list(moments)
     db = MagicMock()
@@ -142,7 +142,6 @@ def test_public_profile_shows_confirmed_moments_without_emails():
     }]
     assert "umass.edu" not in res.text
     tables["profiles"].select.return_value.eq.assert_called_once_with("share_token", TOKEN)
-    tables["profiles"].select.return_value.eq.return_value.eq.assert_called_once_with("role", "student")
     tables["moments"].select.return_value.eq.return_value.eq.assert_called_once_with("status", "confirmed")
 
 
@@ -150,3 +149,88 @@ def test_public_profile_unknown_token_is_404():
     public_db([])
     assert client.get(f"/api/profiles/public/{TOKEN}").status_code == 404
     assert client.get("/api/profiles/public/not-a-uuid").status_code == 422
+
+
+def student_db(students, asked, confirmed=()):
+    """profiles returns `students` for the email lookup; moments returns `asked` for the
+    "did they send this professor a moment" check, and `confirmed` for the moments list."""
+    tables = {"profiles": MagicMock(), "moments": MagicMock()}
+    tables["profiles"].select.return_value.eq.return_value.execute.return_value.data = list(students)
+    (tables["moments"].select.return_value.eq.return_value.eq.return_value
+        .limit.return_value.execute.return_value.data) = list(asked)
+    (tables["moments"].select.return_value.eq.return_value.eq.return_value
+        .order.return_value.order.return_value.execute.return_value.data) = list(confirmed)
+    db = MagicMock()
+    db.table.side_effect = lambda name: tables[name]
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_profile] = lambda: {**PROFILE, "id": "prof1", "role": "professor"}
+    return tables
+
+
+def test_professor_sees_profile_of_student_who_asked_them():
+    student = {**PROFILE, "bio": "Hi", "linkedin_url": "https://linkedin.com/in/dat"}
+    moment = {
+        "id": "m2", "title": "Office hours", "type": "discussion", "occurred_on": "2026-09-12",
+        "description": "Talked about caching.", "course": {"code": "CS 377"},
+        "voucher": {"full_name": "Other Prof", "email": "other@umass.edu"},
+    }
+    tables = student_db([student], [{"id": "m1"}], [moment])
+    res = client.get("/api/profiles/students/DNguyen@umass.edu")
+    assert res.status_code == 200
+    assert res.json() == {
+        "fullName": "Dat Nguyen",
+        "email": "dnguyen@umass.edu",
+        "bio": "Hi",
+        "graduationDate": "2027-05",
+        "linkedinUrl": "https://linkedin.com/in/dat",
+        # Same confirmed moments the public page shows, including other professors'
+        "moments": [{
+            "id": "m2", "title": "Office hours", "type": "discussion", "courseCode": "CS 377",
+            "date": "2026-09-12", "description": "Talked about caching.", "professorName": "Other Prof",
+        }],
+    }
+    assert "shareToken" not in res.json()
+    assert "other@umass.edu" not in res.text
+    tables["profiles"].select.return_value.eq.assert_called_once_with("email", "dnguyen@umass.edu")
+    tables["moments"].select.return_value.eq.assert_called_with("student_id", "u1")
+    tables["moments"].select.return_value.eq.return_value.eq.assert_any_call("voucher_id", "prof1")
+    tables["moments"].select.return_value.eq.return_value.eq.assert_any_call("status", "confirmed")
+
+
+def test_student_profile_is_404_unless_they_asked_this_professor():
+    student_db([PROFILE], [])
+    res = client.get("/api/profiles/students/dnguyen@umass.edu")
+    assert res.status_code == 404
+    assert res.json()["detail"] == "Student not found"
+
+
+def test_student_profile_unknown_email_is_404():
+    student_db([], [])
+    assert client.get("/api/profiles/students/nobody@umass.edu").status_code == 404
+
+
+def test_student_profile_needs_sign_in():
+    assert client.get("/api/profiles/students/dnguyen@umass.edu").status_code == 401
+
+
+def test_public_profile_hides_professors():
+    public_db([{**PROFILE, "role": "professor"}])
+    assert client.get(f"/api/profiles/public/{TOKEN}").status_code == 404
+
+
+def test_dual_role_account_has_a_public_profile_and_can_vouch(monkeypatch):
+    """An account in DUAL_ROLE_EMAILS counts as a student and as a professor."""
+    import roles
+    from routes.moments import find_professor_id
+
+    monkeypatch.setattr(roles, "DUAL_ROLE_EMAILS", frozenset({"dnguyen@umass.edu"}))
+    professor_row = {**PROFILE, "role": "professor"}
+
+    public_db([professor_row])
+    assert client.get(f"/api/profiles/public/{TOKEN}").status_code == 200
+
+    db = MagicMock()
+    db.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [
+        {**PROFILE, "role": "student"}
+    ]
+    assert find_professor_id(db, "dnguyen@umass.edu") == "u1"

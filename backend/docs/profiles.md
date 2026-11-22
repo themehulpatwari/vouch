@@ -18,9 +18,10 @@ def mine(profile: dict = Depends(get_current_profile)):
 | --- | --- |
 | Load the signed-in user's profile | `GET /api/profiles/me` |
 | Save the profile form | `PATCH /api/profiles/me` |
+| A professor viewing a student who sent them a moment | `GET /api/profiles/students/{email}` |
 | The public page anyone with the link can open | `GET /api/profiles/public/{shareToken}` |
 
-`/me` endpoints require a bearer token (see `docs/auth.md`), so they can also return:
+`/me` and `/students` endpoints require a bearer token (see `docs/auth.md`), so they can also return:
 - 401 `Not authenticated` if there's no bearer token
 - 401 `Invalid or expired access token` if Supabase rejects the token
 - 403 `A university email address is required` if the email is on another domain
@@ -82,6 +83,45 @@ Response: the updated profile, same shape as `GET /api/profiles/me`.
 Errors:
 - 400 `Enter a LinkedIn link, like https://linkedin.com/your-name.` (or the GitHub one) for a link to another site. Show `detail` as-is.
 - 422 if a field is too long or `graduationDate` isn't `YYYY-MM`
+
+## GET /api/profiles/students/{email}
+
+A student's profile and confirmed moments, for a professor that student has asked to vouch for at least one moment (any status). It shows everything the public page shows, plus the student's email. Used by the professor's student page, `/professor/students/{email}`.
+
+In the frontend: `useStudentProfile(email)` in `lib/student-profiles.ts`.
+
+Response, shaped like `StudentProfile` in `frontend/lib/types.ts`:
+```json
+{
+  "fullName": "Dat Nguyen",
+  "email": "dnguyen@umass.edu",
+  "avatarUrl": "https://lh3.googleusercontent.com/…",
+  "major": "Computer Science",
+  "bio": "Junior in CS, into systems and teaching.",
+  "graduationDate": "2027-05",
+  "linkedinUrl": "https://www.linkedin.com/in/dnguyen",
+  "githubUrl": "https://github.com/dnguyen",
+  "moments": [
+    {
+      "id": "9b2e…",
+      "title": "Final Project Presentation",
+      "type": "presentation",
+      "courseCode": "CS 320",
+      "date": "2026-10-07",
+      "description": "Presented our auth design.",
+      "professorName": "Marius Minea"
+    }
+  ]
+}
+```
+
+- The email is matched case-insensitively.
+- `moments` is the same list as on the public page: every moment a professor confirmed (from any professor, not just the caller), newest first, without emails. `[]` if none.
+- Empty fields are left out, as on the public page. `shareToken` is never included.
+- `fullName` falls back to the part of the email before `@`.
+
+Errors:
+- 404 `Student not found` if no student has that email, **or** they've never sent the caller a moment. Both give the same answer, so this can't be used to find out who has an account.
 
 ## GET /api/profiles/public/{shareToken}
 

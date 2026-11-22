@@ -107,6 +107,13 @@ export type ProfileEdit = Partial<
   Pick<Profile, "major" | "bio" | "graduationDate" | "linkedinUrl" | "githubUrl">
 >;
 
+/**
+ * A student's profile as a professor they've sent a moment to sees it, from
+ * GET /api/profiles/students/{email}: everything the public page shows, plus their email.
+ * Empty fields are left out.
+ */
+export type StudentProfile = PublicProfile & { email: string };
+
 /** A student's read-only page, from GET /api/profiles/public/{shareToken}. No sign-in needed. */
 export type PublicProfile = {
   fullName: string;

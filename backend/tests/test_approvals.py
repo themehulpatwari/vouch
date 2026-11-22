@@ -91,6 +91,15 @@ def test_status_approved_for_professor_profile():
     assert client.get("/approvals/status").json() == {"status": "approved"}
 
 
+def test_status_approved_for_dual_role_student(monkeypatch):
+    import roles
+
+    monkeypatch.setattr(roles, "DUAL_ROLE_EMAILS", frozenset({PROF_EMAIL}))
+    tables_db("professor_approvals")
+    login(STUDENT)
+    assert client.get("/approvals/status").json() == {"status": "approved"}
+
+
 def test_status_pending_includes_submitted_at():
     tables = tables_db("professor_approvals")
     latest_rows(tables["professor_approvals"], [{"status": "pending", "created_at": "2026-11-02T10:00:00Z"}])
