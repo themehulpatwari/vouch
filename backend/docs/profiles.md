@@ -86,7 +86,7 @@ Errors:
 
 ## GET /api/profiles/students/{email}
 
-A student's profile, for a professor that student has asked to vouch for at least one moment (any status). Used by the professor's student page, `/professor/students/{email}`.
+A student's profile and confirmed moments, for a professor that student has asked to vouch for at least one moment (any status). It shows everything the public page shows, plus the student's email. Used by the professor's student page, `/professor/students/{email}`.
 
 In the frontend: `useStudentProfile(email)` in `lib/student-profiles.ts`.
 
@@ -100,11 +100,23 @@ Response, shaped like `StudentProfile` in `frontend/lib/types.ts`:
   "bio": "Junior in CS, into systems and teaching.",
   "graduationDate": "2027-05",
   "linkedinUrl": "https://www.linkedin.com/in/dnguyen",
-  "githubUrl": "https://github.com/dnguyen"
+  "githubUrl": "https://github.com/dnguyen",
+  "moments": [
+    {
+      "id": "9b2e…",
+      "title": "Final Project Presentation",
+      "type": "presentation",
+      "courseCode": "CS 320",
+      "date": "2026-10-07",
+      "description": "Presented our auth design.",
+      "professorName": "Marius Minea"
+    }
+  ]
 }
 ```
 
 - The email is matched case-insensitively.
+- `moments` is the same list as on the public page: every moment a professor confirmed (from any professor, not just the caller), newest first, without emails. `[]` if none.
 - Empty fields are left out, as on the public page. `shareToken` is never included.
 - `fullName` falls back to the part of the email before `@`.
 

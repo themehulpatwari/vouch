@@ -14,6 +14,8 @@ os.environ["SUPABASE_KEY"] = "test-key"
 os.environ["SUPABASE_SECRET_KEY"] = "test-secret-key"
 os.environ["UNIVERSITY_EMAIL_DOMAIN"] = "umass.edu"
 # Blank, so tests never send real email even if backend/.env has Gmail keys.
+# Blank, so a developer's DUAL_ROLE_EMAILS in backend/.env never changes test results.
+os.environ["DUAL_ROLE_EMAILS"] = ""
 for name in ("GMAIL_SENDER", "GMAIL_APP_PASSWORD", "ADMIN_EMAIL"):
     os.environ[name] = ""
 

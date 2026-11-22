@@ -12,6 +12,7 @@ from pydantic import Field, StringConstraints
 from supabase import Client
 
 from db import get_db
+from roles import is_student
 from routes.auth import get_current_user
 from schemas import CamelModel
 
@@ -20,8 +21,9 @@ router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 # "2027-05" (what <input type="month"> gives). Stored as 2027-05-01.
 GraduationMonth = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 
-# What the public page reads. email is only the fallback for a missing name, never sent.
-PUBLIC_COLUMNS = "id, full_name, email, avatar_url, major, bio, graduation_date, linkedin_url, github_url"
+# What the public page reads. email is only the fallback for a missing name, never sent;
+# role is only checked (roles.is_student).
+PUBLIC_COLUMNS = "id, role, full_name, email, avatar_url, major, bio, graduation_date, linkedin_url, github_url"
 
 
 class Profile(CamelModel):
@@ -50,6 +52,17 @@ class ProfileEdit(CamelModel):
     github_url: str | None = Field(default=None, max_length=200)
 
 
+class PublicMoment(CamelModel):
+    id: str
+    title: str
+    type: str
+    course_code: str
+    date: str
+    description: str | None = None
+    # None only if the professor's account was deleted
+    professor_name: str | None = None
+
+
 class StudentProfile(CamelModel):
     """A student's profile as a professor they've been asked to vouch for sees it."""
 
@@ -61,17 +74,8 @@ class StudentProfile(CamelModel):
     graduation_date: str | None = None
     linkedin_url: str | None = None
     github_url: str | None = None
-
-
-class PublicMoment(CamelModel):
-    id: str
-    title: str
-    type: str
-    course_code: str
-    date: str
-    description: str | None = None
-    # None only if the professor's account was deleted
-    professor_name: str | None = None
+    # Same as the public page: only confirmed moments, from every professor
+    moments: list[PublicMoment]
 
 
 class PublicProfile(CamelModel):
@@ -132,6 +136,36 @@ def display_name(person: dict) -> str:
 def graduation_month(value: str | None) -> str | None:
     """'2027-05-01' (the column) -> '2027-05' (what the API sends and accepts)."""
     return value[:7] if value else None
+
+
+def confirmed_moments(db: Client, student_id: str) -> list[dict]:
+    """A student's moments that professors confirmed, newest first, without emails.
+
+    Both the public page and the professor's view of a student show these.
+    """
+    rows = (
+        db.table("moments")
+        .select("id, title, type, occurred_on, description, course:courses(code), "
+                "voucher:profiles!voucher_id(full_name, email)")
+        .eq("student_id", student_id)
+        .eq("status", "confirmed")
+        .order("occurred_on", desc=True)
+        .order("created_at", desc=True)
+        .execute()
+        .data
+    )
+    return [
+        {
+            "id": m["id"],
+            "title": m["title"],
+            "type": m["type"],
+            "course_code": m["course"]["code"],
+            "date": m["occurred_on"],
+            "description": m.get("description"),
+            "professor_name": display_name(m["voucher"]) if m.get("voucher") else None,
+        }
+        for m in rows
+    ]
 
 
 def to_profile(row: dict) -> dict:
@@ -199,7 +233,8 @@ def get_student_profile(
     profile: dict = Depends(get_current_profile),
     db: Client = Depends(get_db),
 ):
-    """A student's profile, for a professor that student has asked to vouch for a moment.
+    """A student's profile and confirmed moments (what the public page shows, plus their
+    email), for a professor that student has asked to vouch for a moment.
 
     Anyone else gets the same 404 as for an unknown email, so this can't be used to
     check who has an account.
@@ -208,11 +243,10 @@ def get_student_profile(
         db.table("profiles")
         .select(PUBLIC_COLUMNS)
         .eq("email", email.strip().lower())
-        .eq("role", "student")
         .execute()
         .data
     )
-    if not rows:
+    if not rows or not is_student(rows[0]):
         raise HTTPException(404, "Student not found")
     student = rows[0]
 
@@ -232,6 +266,7 @@ def get_student_profile(
         **student,
         "full_name": display_name(student),
         "graduation_date": graduation_month(student.get("graduation_date")),
+        "moments": confirmed_moments(db, student["id"]),
     }
 
 
@@ -246,25 +281,13 @@ def get_public_profile(share_token: UUID, db: Client = Depends(get_db)):
         db.table("profiles")
         .select(PUBLIC_COLUMNS)
         .eq("share_token", str(share_token))
-        .eq("role", "student")
         .execute()
         .data
     )
-    if not rows:
+    if not rows or not is_student(rows[0]):
         raise HTTPException(404, "Profile not found")
     student = rows[0]
 
-    moments = (
-        db.table("moments")
-        .select("id, title, type, occurred_on, description, course:courses(code), "
-                "voucher:profiles!voucher_id(full_name, email)")
-        .eq("student_id", student["id"])
-        .eq("status", "confirmed")
-        .order("occurred_on", desc=True)
-        .order("created_at", desc=True)
-        .execute()
-        .data
-    )
     return {
         "full_name": display_name(student),
         "avatar_url": student.get("avatar_url"),
@@ -273,16 +296,5 @@ def get_public_profile(share_token: UUID, db: Client = Depends(get_db)):
         "graduation_date": graduation_month(student.get("graduation_date")),
         "linkedin_url": student.get("linkedin_url"),
         "github_url": student.get("github_url"),
-        "moments": [
-            {
-                "id": m["id"],
-                "title": m["title"],
-                "type": m["type"],
-                "course_code": m["course"]["code"],
-                "date": m["occurred_on"],
-                "description": m.get("description"),
-                "professor_name": display_name(m["voucher"]) if m.get("voucher") else None,
-            }
-            for m in moments
-        ],
+        "moments": confirmed_moments(db, student["id"]),
     }

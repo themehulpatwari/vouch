@@ -4,7 +4,7 @@ import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useCurrentUser } from "@/components/auth/AuthGate";
-import { ProfileDetails } from "@/components/domain/StudentProfileScreen";
+import { ConfirmedMoments, ProfileDetails } from "@/components/domain/StudentProfileScreen";
 import { TopBar } from "@/components/layout/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonStyles } from "@/components/ui/Button";
@@ -53,7 +53,10 @@ export function ProfessorStudentProfile({ email }: { email: string }) {
       <div className="max-w-5xl space-y-5">
         {error ? <FormMessage tone="error">{error}</FormMessage> : !loaded ? <p role="status">Loading student…</p> : notFound || !student ? (
           <EmptyState icon={Users} color="blue" title="Student not found" description="You can view students who have sent you a moment." />
-        ) : <ProfileDetails name={student.fullName} email={student.email} avatarUrl={student.avatarUrl} profile={student} />}
+        ) : <>
+          <ProfileDetails name={student.fullName} email={student.email} avatarUrl={student.avatarUrl} profile={student} />
+          <ConfirmedMoments moments={student.moments} />
+        </>}
       </div>
     </>
   );

@@ -36,9 +36,9 @@ def login(db):
 
 
 
-def post_db(professors=({"id": "prof-1"},), courses=({"id": "c1", "code": "CS 320"},)):
+def post_db(professors=({"id": "prof-1", "role": "professor", "email": PROF_EMAIL},), courses=({"id": "c1", "code": "CS 320"},)):
     tables = {name: MagicMock() for name in ("profiles", "courses", "moments")}
-    tables["profiles"].select.return_value.eq.return_value.eq.return_value.execute.return_value.data = list(professors)
+    tables["profiles"].select.return_value.eq.return_value.execute.return_value.data = list(professors)
     tables["courses"].select.return_value.eq.return_value.execute.return_value.data = list(courses)
     tables["moments"].insert.return_value.execute.return_value.data = [{"id": MOMENT_ID}]
     tables["moments"].select.return_value.eq.return_value.execute.return_value.data = [ROW]

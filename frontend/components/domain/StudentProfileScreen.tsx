@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowLeft, Check, Copy, ExternalLink, Pencil } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, FileCheck2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useCurrentUser } from "@/components/auth/AuthGate";
+import { MomentRow } from "@/components/domain/MomentRow";
 import { TopBar } from "@/components/layout/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button, buttonStyles } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { Input, Textarea } from "@/components/ui/Input";
 import { SectionCard } from "@/components/ui/SectionCard";
@@ -15,7 +17,7 @@ import {
   changesFrom, formatGraduation, formFrom, PROFILE_LIMITS, profileShareUrl, type ProfileFields,
   type ProfileForm, safeProfileUrl, saveMyProfile, useMyProfile,
 } from "@/lib/student-profiles";
-import type { Profile } from "@/lib/types";
+import type { Profile, PublicProfile } from "@/lib/types";
 
 const LINK_FIELDS = [
   { key: "linkedinUrl", label: "LinkedIn", placeholder: "linkedin.com/in/your-name" },
@@ -57,6 +59,19 @@ export function ProfileDetails({ name, email, avatarUrl, profile }: {
         </SectionCard>
       </div>
     </div>
+  );
+}
+
+/** A student's professor-confirmed moments, from every professor. Shown to professors and on the public page. */
+export function ConfirmedMoments({ moments }: { moments: PublicProfile["moments"] }) {
+  return (
+    <SectionCard title={`Confirmed moments (${moments.length})`}>
+      {moments.length ? (
+        <div className="space-y-3">{moments.map((moment) => (
+          <MomentRow key={moment.id} moment={{ ...moment, status: "confirmed" }} person={moment.professorName ? `Confirmed by ${moment.professorName}` : undefined} />
+        ))}</div>
+      ) : <EmptyState icon={FileCheck2} color="green" title="No confirmed moments yet" description="Moments show here once a professor confirms them." />}
+    </SectionCard>
   );
 }
 

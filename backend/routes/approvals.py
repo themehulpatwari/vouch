@@ -19,6 +19,7 @@ from emails import (
 )
 from routes.auth import UNIVERSITY_EMAIL_DOMAIN, get_current_user
 from routes.profiles import get_current_profile
+from roles import is_professor
 
 router = APIRouter(prefix="/approvals", tags=["Professor approvals"])
 
@@ -64,8 +65,8 @@ def request_approval(
     if email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
         raise HTTPException(status_code=403, detail="A university email address is required")
 
-    profile = db.table("profiles").select("id,role").eq("email", email).execute().data
-    if profile and profile[0]["role"] == "professor":
+    profile = db.table("profiles").select("id,role,email").eq("email", email).execute().data
+    if profile and is_professor(profile[0]):
         raise HTTPException(status_code=409, detail="Already approved as a professor")
 
     try:
@@ -106,11 +107,11 @@ def verification_status(
     """Where the signed-in account stands, for /professor/verify
     (frontend/lib/professor-verification.ts).
 
-    approved: the profile's role is professor. pending: their latest request is
+    approved: the profile's role is professor (or it's in DUAL_ROLE_EMAILS). pending: their latest request is
     waiting for review. none: no request, or the last one was rejected, so they
     can send a new one.
     """
-    if profile["role"] == "professor":
+    if is_professor(profile):
         return {"status": "approved"}
     request = latest_request(db, profile["email"])
     if request and request["status"] == "pending":

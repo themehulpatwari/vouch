@@ -1,9 +1,8 @@
 "use client";
 
-import { FileCheck2, UserRoundX } from "lucide-react";
+import { UserRoundX } from "lucide-react";
 
-import { MomentRow } from "@/components/domain/MomentRow";
-import { ProfileDetails } from "@/components/domain/StudentProfileScreen";
+import { ConfirmedMoments, ProfileDetails } from "@/components/domain/StudentProfileScreen";
 import { AuroraBackground } from "@/components/layout/AuroraBackground";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormMessage } from "@/components/ui/FormMessage";
@@ -26,13 +25,7 @@ export function PublicProfileScreen({ shareToken }: { shareToken: string }) {
         ) : <>
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-fg">{profile.fullName}</h1>
           <ProfileDetails name={profile.fullName} avatarUrl={profile.avatarUrl} profile={profile} />
-          <SectionCard title={`Confirmed moments (${profile.moments.length})`}>
-            {profile.moments.length ? (
-              <div className="space-y-3">{profile.moments.map((moment) => (
-                <MomentRow key={moment.id} moment={{ ...moment, status: "confirmed" }} person={moment.professorName ? `Confirmed by ${moment.professorName}` : undefined} />
-              ))}</div>
-            ) : <EmptyState icon={FileCheck2} color="green" title="No confirmed moments yet" description="Moments show here once a professor confirms them." />}
-          </SectionCard>
+          <ConfirmedMoments moments={profile.moments} />
         </>}
       </div>
     </main>

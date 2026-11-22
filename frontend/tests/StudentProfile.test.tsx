@@ -84,11 +84,18 @@ it("should discard changes when cancel is clicked", async () => {
   expect(api).toHaveBeenCalledTimes(1);
 });
 
-it("should let professors view a student's profile without editing", async () => {
-  api.mockResolvedValueOnce({ fullName: "Dat Nguyen", email: "dat@umass.edu", bio: "I enjoy building apps." });
+it("should let professors view a student's profile and confirmed moments without editing", async () => {
+  api.mockResolvedValueOnce({
+    fullName: "Dat Nguyen", email: "dat@umass.edu", bio: "I enjoy building apps.",
+    moments: [{ id: "m2", title: "Office hours", type: "discussion", courseCode: "CS 377", date: "2026-09-12", professorName: "Other Prof" }],
+  });
   render(<ProfessorStudentProfile email="Dat%40umass.edu" />);
 
   expect(await screen.findByText("I enjoy building apps.")).toBeTruthy();
+  expect(screen.getByText("dat@umass.edu")).toBeTruthy();
+  expect(screen.getByText("Confirmed moments (1)")).toBeTruthy();
+  expect(screen.getByText("Office hours")).toBeTruthy();
+  expect(screen.getByText(/Confirmed by Other Prof/)).toBeTruthy();
   expect(api).toHaveBeenCalledWith("/api/profiles/students/dat%40umass.edu");
   expect(screen.queryByRole("button", { name: "Edit profile" })).toBeNull();
 });

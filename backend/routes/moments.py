@@ -14,6 +14,7 @@ from pydantic.alias_generators import to_camel
 from supabase import Client
 
 from db import get_db
+from roles import is_professor
 from routes.auth import UNIVERSITY_EMAIL_DOMAIN
 from routes.courses import find_or_create_course
 from routes.profiles import display_name, get_current_profile
@@ -123,14 +124,8 @@ def find_professor_id(db: Client, email: str) -> str:
     if email.rpartition("@")[2] != UNIVERSITY_EMAIL_DOMAIN:
         raise HTTPException(400, f"Use the professor's @{UNIVERSITY_EMAIL_DOMAIN} email.")
 
-    professors = (
-        db.table("profiles")
-        .select("id")
-        .eq("email", email)
-        .eq("role", "professor")
-        .execute()
-        .data
-    )
+    rows = db.table("profiles").select("id, role, email").eq("email", email).execute().data
+    professors = [row for row in rows if is_professor(row)]
     if not professors:
         raise HTTPException(400, f"{email} isn't a professor on Vouch yet.")
     return professors[0]["id"]
