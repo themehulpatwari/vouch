@@ -1,7 +1,9 @@
 import type { LocalAttachmentRecord } from "@/lib/types";
 
 export const MAX_FILES = 5;
-export const MAX_FILE_BYTES = 25 * 1024 * 1024;
+// Same as shared attachments (lib/moment-attachments.ts), so students see one limit
+export const MAX_FILE_MB = 4;
+export const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
 export const FILE_ACCEPT = ".pdf,.png,.jpg,.jpeg,.mp4,application/pdf,image/png,image/jpeg,video/mp4";
 
 export function validateFiles(files: File[], existingCount = 0) {
@@ -11,7 +13,7 @@ export function validateFiles(files: File[], existingCount = 0) {
       throw new Error(`${file.name}: choose a PDF, PNG, JPEG or MP4 file.`);
     }
     if (file.size === 0) throw new Error(`${file.name} is empty.`);
-    if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name} is too large (25 MB max).`);
+    if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name} is too large (${MAX_FILE_MB} MB max).`);
   }
 }
 

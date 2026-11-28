@@ -19,7 +19,9 @@ from schemas import CamelModel
 router = APIRouter(prefix="/api/moments", tags=["attachments"])
 
 BUCKET = "moment-attachments"
-MAX_BYTES = 25 * 1024 * 1024  # keep in step with the bucket's file_size_limit
+# 4 MB: Vercel rejects request bodies over 4.5 MB, and the multipart form adds a little.
+# Keep in step with the bucket's file_size_limit and frontend/lib/moment-attachments.ts.
+MAX_BYTES = 4 * 1024 * 1024
 MAX_PER_MOMENT = 5
 SIGNED_URL_SECONDS = 3600
 # The student can add or remove files only until the professor responds

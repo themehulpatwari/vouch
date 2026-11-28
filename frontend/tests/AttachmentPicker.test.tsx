@@ -9,7 +9,7 @@ describe("AttachmentPicker", () => {
   it("should show the file picker and support file limits", () => {
     render(<AttachmentPicker files={[]} onSelect={vi.fn()} onRemove={vi.fn()} />);
     expect(screen.getByLabelText("Files (optional)").getAttribute("type")).toBe("file");
-    expect(screen.getByText("PDF, PNG, JPEG or MP4 · Up to 5 files, 25 MB each.")).toBeTruthy();
+    expect(screen.getByText("PDF, PNG, JPEG or MP4 · Up to 5 files, 4 MB each.")).toBeTruthy();
   });
 
   it("should pass all the selected files to onSelect", () => {

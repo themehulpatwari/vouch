@@ -1,0 +1,53 @@
+Claude Code chat log - Mehul Patwari
+Project: vouch (CS320)
+Date: 2026-11-28
+Branch: deploy/vercel-setup
+Task: get the app ready to deploy on Vercel (frontend and backend)
+
+==============================================================================
+PROMPT 1 - check what's missing before deploying
+==============================================================================
+
+i want to deploy the application for the time being using a free no code and
+easy tool. i am thinking vercel but before that, i wanted to check if there are
+any missing things.
+
+What Claude found:
+- The email code is already on main (backend/admin-professor-approval, PR #28,
+  and feature/student_email, PR #39). All four emails are wired into the
+  routes. Only GMAIL_SENDER and GMAIL_APP_PASSWORD are missing from .env, so
+  send_email() skips with "Gmail isn't configured".
+- The only branch not merged is add-backend-integration-tests, which doesn't
+  matter for deploying.
+- Missing for deployment: CORS only allows localhost (backend/main.py), the
+  Supabase redirect URLs need the deployed URL, and env vars need setting on
+  the host.
+- Vercel functions reject requests over 4.5 MB, but attachments allow 25 MB.
+  Render's free tier would allow big uploads but blocks Gmail SMTP.
+
+==============================================================================
+PROMPT 2 - lower the attachment limit so everything fits on Vercel
+==============================================================================
+
+how to change attachment to 4.5mb so that we cand deploy whole thing on vercel
+
+Decision: 4 MB, not 4.5, because Vercel's limit covers the whole multipart
+request, not just the file.
+
+==============================================================================
+PROMPT 3 - make the changes
+==============================================================================
+
+lets make the changes on a different branch
+
+What was done:
+- backend/routes/attachments.py: MAX_BYTES is now 4 MB.
+- New migration 20261128000000_attachment_size_limit.sql lowers the
+  moment-attachments bucket's file_size_limit to 4 MB (run it in the Supabase
+  SQL editor).
+- frontend/lib/moment-attachments.ts and lib/supporting-materials.ts: 4 MB
+  limit. The "too large" messages and hints now read the number from one
+  constant instead of repeating "25 MB".
+- backend/main.py: CORS also allows the URLs in a new CORS_ORIGINS env var
+  (comma-separated), for the deployed frontend. Localhost is still allowed.
+- backend/.env.example and docs/attachments.md updated to match.

@@ -1,19 +1,24 @@
+import os
+
 import uvicorn
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routes import example, auth, approvals, profiles, courses, moments, attachments, comments, notifications
 
+load_dotenv()
+
 app = FastAPI()
 
-# Allow the Next.js dev server to call this API
+# The Next.js dev server, plus any deployed frontends listed in CORS_ORIGINS
+# (comma-separated, e.g. https://vouch.vercel.app, no trailing slash)
+LOCAL_ORIGINS = ["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000"]
+EXTRA_ORIGINS = [origin.strip().rstrip("/") for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://127.0.0.1:3000",
-    ],
+    allow_origins=LOCAL_ORIGINS + EXTRA_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
