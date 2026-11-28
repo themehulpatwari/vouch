@@ -39,7 +39,7 @@ Errors:
 Attaches a file. Send `multipart/form-data` with one field named `file`. Do not set the `Content-Type` header yourself; the browser adds it with the boundary. (`apiFetch` must not force `application/json` for this call.)
 
 - Allowed: PNG, JPEG, MP4. The type is read from the file's contents, not its name.
-- Up to 25 MB per file and 5 files per moment.
+- Up to 4 MB per file and 5 files per moment. The limit is low because Vercel, where the backend is deployed, rejects requests over 4.5 MB.
 
 Response (201): the new attachment (shape above).
 
@@ -50,7 +50,7 @@ Errors:
 - 403 `Only the student who logged this moment can change its attachments.`
 - 404 `Moment not found`
 - 409 `Attachments can't change after the professor has responded.`
-- 413 `The file is too large (25 MB max).`
+- 413 `The file is too large (4 MB max).`
 - 415 `Only PNG, JPEG and MP4 files can be attached.`
 - 422 if `id` isn't a UUID or there is no `file` field
 - 500 / 502 if storing or saving failed; the upload is undone, so it is safe to retry

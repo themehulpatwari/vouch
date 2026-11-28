@@ -62,7 +62,7 @@ describe("validateFiles", () => {
     expect(() => validateFiles([new File(["hello"], "notes.txt")])).toThrow("choose a PDF, PNG, JPEG or MP4");
   });
 
-  it("should reject all empty files and files larger than 25 MB", () => {
+  it("should reject all empty files and files larger than 4 MB", () => {
     const emptyFile = new File([], "empty.pdf", { type: "application/pdf" });
     const fileAtLimit = new File(["content"], "limit.pdf", { type: "application/pdf" });
     const oversizedFile = new File(["content"], "oversized.pdf", { type: "application/pdf" });
@@ -70,7 +70,7 @@ describe("validateFiles", () => {
     Object.defineProperty(oversizedFile, "size", { value: MAX_FILE_BYTES + 1 });
     expect(() => validateFiles([emptyFile])).toThrow("empty.pdf is empty.");
     expect(() => validateFiles([fileAtLimit])).not.toThrow();
-    expect(() => validateFiles([oversizedFile])).toThrow("oversized.pdf is too large (25 MB max).");
+    expect(() => validateFiles([oversizedFile])).toThrow("oversized.pdf is too large (4 MB max).");
   });
 
   it("should count on existing attachments toward the five-file limit", () => {

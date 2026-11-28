@@ -4,7 +4,7 @@ import { Paperclip, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { FILE_ACCEPT, fileSize } from "@/lib/supporting-materials";
+import { FILE_ACCEPT, MAX_FILE_MB, MAX_FILES, fileSize } from "@/lib/supporting-materials";
 
 export function AttachmentPicker({ files, onSelect, onRemove, disabled }: {
   files: File[];
@@ -17,7 +17,7 @@ export function AttachmentPicker({ files, onSelect, onRemove, disabled }: {
       <Input
         type="file"
         label="Files (optional)"
-        hint="PDF, PNG, JPEG or MP4 · Up to 5 files, 25 MB each."
+        hint={`PDF, PNG, JPEG or MP4 · Up to ${MAX_FILES} files, ${MAX_FILE_MB} MB each.`}
         accept={FILE_ACCEPT}
         multiple
         disabled={disabled}

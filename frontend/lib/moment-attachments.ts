@@ -5,13 +5,14 @@
 import { apiFetch } from "@/lib/api";
 import type { AttachmentRecord, MomentStatus } from "@/lib/types";
 
-/** Same limits as the backend (MAX_BYTES, MAX_PER_MOMENT, EXTENSIONS) */
-export const ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024;
+/** Same limits as the backend (MAX_BYTES, MAX_PER_MOMENT, EXTENSIONS). 4 MB fits under Vercel's 4.5 MB request limit. */
+export const ATTACHMENT_MAX_MB = 4;
+export const ATTACHMENT_MAX_BYTES = ATTACHMENT_MAX_MB * 1024 * 1024;
 export const ATTACHMENT_MAX_PER_MOMENT = 5;
 export const ATTACHMENT_TYPES = ["image/png", "image/jpeg", "video/mp4"] as const;
 /** For <input type="file" accept>, so the picker only offers files the backend takes */
 export const ATTACHMENT_ACCEPT = "image/png,image/jpeg,video/mp4,.png,.jpg,.jpeg,.mp4";
-export const ATTACHMENT_HINT = `PNG, JPEG or MP4, up to 25 MB each, ${ATTACHMENT_MAX_PER_MOMENT} per moment.`;
+export const ATTACHMENT_HINT = `PNG, JPEG or MP4, up to ${ATTACHMENT_MAX_MB} MB each, ${ATTACHMENT_MAX_PER_MOMENT} per moment.`;
 
 /** Signed links last an hour; past this, list again before the shown ones stop working */
 export const ATTACHMENT_URL_REFRESH_MS = 45 * 60 * 1000;
@@ -25,7 +26,7 @@ export const canChangeAttachments = (status: MomentStatus) => status === "pendin
  */
 export function attachmentProblem(file: File): string | null {
   if (file.size === 0) return `${file.name} is empty.`;
-  if (file.size > ATTACHMENT_MAX_BYTES) return `${file.name} is too large (25 MB max).`;
+  if (file.size > ATTACHMENT_MAX_BYTES) return `${file.name} is too large (${ATTACHMENT_MAX_MB} MB max).`;
   // Some browsers leave the type blank; let the backend decide those
   if (file.type && !(ATTACHMENT_TYPES as readonly string[]).includes(file.type)) {
     return `${file.name} isn't a PNG, JPEG or MP4.`;
