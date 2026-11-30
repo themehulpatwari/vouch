@@ -1,0 +1,104 @@
+Claude Code chat log - Kennedy Wade
+Project: vouch (CS320)
+Date: 2026-11-02
+Branch: frontend/professor-verification
+Task: professor verification page (frontend)
+
+==============================================================================
+PROMPT 1 - see the page
+==============================================================================
+
+okay so can i see it
+
+What was done:
+- My dev server was already running, so the page was at
+  http://localhost:3000/professor/verify.
+- It showed "Professor verification isn't on yet" because
+  NEXT_PUBLIC_PROFESSOR_VERIFICATION_PATH was blank in frontend/.env.local and
+  the backend lookup didn't exist yet. The other states (being reviewed, the
+  approval form, redirect to the dashboard) need that endpoint.
+
+==============================================================================
+PROMPT 2 - Supabase keys missing
+==============================================================================
+
+hpw do i do this
+"Supabase keys are missing. Copy frontend/.env.example to frontend/.env.local
+and fill it in."
+
+What Claude found:
+- frontend/.env.local existed, but NEXT_PUBLIC_SUPABASE_URL and
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY still had the <...> placeholders from
+  .env.example, so lib/supabase.ts treated them as missing.
+
+What was done:
+- I copied the Project URL and the publishable key from the Supabase dashboard
+  (Project Settings -> API Keys) into .env.local and saved it. The first time
+  the file wasn't saved, so it still had the placeholders.
+- Claude checked only the format (no placeholders, a supabase.co URL, a
+  publishable key and not the secret one), without reading the values.
+
+Follow-ups:
+- "why do i need this key for front end": the frontend does Google sign-in,
+  keeps the session, and sends the access token to the backend. The publishable
+  key is meant to be public; the secret key only goes in backend/.env.
+- "how do i find the project url": Supabase dashboard -> the project ->
+  Connect, or Project Settings -> Data API.
+- [screenshot: Google "Sign in to continue to <ref>.supabase.co"] "is that not
+  suppose to be secret": normal. Google names the Supabase address it returns
+  to, and the project URL is public. The app name on that screen can be set in
+  the Google OAuth consent screen later.
+
+==============================================================================
+PROMPT 3 - does this stop students
+==============================================================================
+
+okay i didnt continue all the way bc it was asking for permission things but
+once a student signs in it would stop them right bc theyre not a
+professor/theyre not in the database?
+
+What Claude found:
+- Not yet. Google sign-in from the professor login goes straight to
+  /professor/dashboard (lib/auth.ts), AuthGate only checks for a umass.edu
+  email, and the verify page is off until the path is set. So any umass.edu
+  account could reach the professor dashboard.
+- Two things are needed, both outside my files: a redirect in AuthGate.tsx
+  (Andy) to /professor/verify unless the status is approved, and a role check
+  on every professor-only backend endpoint.
+
+Follow-up:
+- "so is there anything i need to do or is this all backend": my part was
+  agreeing on the endpoint with the backend person, asking Andy about the
+  redirect, and opening the PR.
+
+==============================================================================
+PROMPT 4 - messages to the team
+==============================================================================
+
+yes draft the message
+
+What was done:
+- Drafted one message to Andy (the AuthGate redirect, and whether Andy or I
+  should make it) and one to the backend person (the GET endpoint shape:
+  status approved/pending/none plus submittedAt, reading the user from the
+  token, and a 403 role check on professor-only endpoints).
+- "wait that part is my file?": "It's your file" in the message to Andy meant
+  AuthGate.tsx, which Andy wrote. Reworded it to name the file.
+
+==============================================================================
+PROMPT 5 - PR
+==============================================================================
+
+okay actually just do it for me
+Title: Professor verification - Frontend
+
+Decisions: I wrote the title and a six-sentence description myself. PR can
+merge before the backend endpoint since the page stays off until the env var
+is set.
+
+What was done:
+- Committed only my new files (page, panel, lib, doc), pushed
+  frontend/professor-verification and opened PR #24 with my title and
+  description.
+- After it was approved by datnguyen-en, merged it into main with a regular
+  merge commit.
