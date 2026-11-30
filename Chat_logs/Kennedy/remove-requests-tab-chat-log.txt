@@ -1,0 +1,56 @@
+Claude Code chat log - Kennedy Wade
+Project: vouch (CS320)
+Date: 2026-11-20
+Branch: frontend/remove-requests-tab
+Task: remove the Requests tab and pages (frontend)
+
+==============================================================================
+PROMPT 1 - remove the Requests tab
+==============================================================================
+
+okay i need to remove the Remove Requests tab on the dashboard on the
+frontend. do not touch integration or backend or anyone elses file. we decide
+we're not going to use that tab anymore so just remove that and keep
+everything else the same
+
+What Claude found:
+- Student sidebar "Requests" -> /student/requests, a placeholder page I made.
+- Professor sidebar "Recommendation Requests" -> /professor/requests, Eric's
+  placeholder page.
+- The sidebar tabs are listed in lib/nav.ts (Andy and Eric), so removing a tab
+  means deleting its line there.
+- The professor dashboard also has a "Requests" stat card (always 0).
+
+==============================================================================
+PROMPT 2 - which ones
+==============================================================================
+
+[2 screenshots: student "Requests" and professor "Recommendation Requests"
+pages, both "Coming soon"] these pages both ened to be removed as well as the
+request icon on the side
+
+What was done:
+- Deleted app/student/(app)/requests/page.tsx and
+  app/professor/(app)/requests/page.tsx.
+- lib/nav.ts: deleted only the two Requests lines.
+- Nothing else linked to those pages. Both URLs now show page not found.
+- Left the professor dashboard's "Requests" stat card. It doesn't link
+  anywhere and is in a shared file.
+
+Follow-up:
+- "what is a requests stat card": one of the four boxes at the top of the
+  professor dashboard, meant to count recommendation letter requests. It's
+  hard-coded to 0 in ProfessorDashboard.tsx. No change.
+
+==============================================================================
+PROMPT 3 - PR
+==============================================================================
+
+okay good. lets make the pr but let me edit the desfcription
+
+What was done:
+- The build stopped once on a Next.js security notice for version 16.4.2 and
+  passed on the second run. Upgrading changes package.json, so it's for the
+  team to decide.
+- Committed and pushed frontend/remove-requests-tab. I opened PR #40 and wrote
+  the description.
