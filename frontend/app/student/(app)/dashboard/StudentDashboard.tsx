@@ -53,7 +53,7 @@ export function StudentDashboard() {
             ! 👋
           </>
         }
-        subtitle="Keep track of your courses, moments, and recommendation requests."
+        subtitle="Keep track of your courses and moments."
         actions={
           <>
             <Link href="/student/moments/new" className={buttonStyles()}>
