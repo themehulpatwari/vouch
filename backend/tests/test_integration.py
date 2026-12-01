@@ -12,14 +12,10 @@ from db import get_db
 from main import app
 from routes.auth import UNIVERSITY_EMAIL_DOMAIN as DOMAIN
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+from .integration.integration_tests_helpers import (USERS, auth, log_moment, make_professor, set_profile, sign_in)
 
-USERS = {
-    "student": ("student-1", "Sam Student"),
-    "prof": ("prof-1", "Pat Prof"),
-    "admin": ("admin-1", "Alex Admin"),
-    "other": ("other-1", "Olive Other"),
-}
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
 
 
 class FakeSupabaseAuth:
@@ -204,37 +200,6 @@ def world(monkeypatch):
     monkeypatch.setattr(auth_module.httpx, "AsyncClient", FakeSupabaseAuth)
     yield TestClient(app), db
     app.dependency_overrides.clear()
-
-
-def auth(who):
-    return {"Authorization": f"Bearer {who}"}
-
-
-def sign_in(client, who):
-    res = client.get("/api/profiles/me", headers=auth(who))
-    assert res.status_code == 200, res.text
-    return res.json()
-
-
-def set_profile(db, who, **changes):
-    next(p for p in db.data["profiles"] if p["id"] == USERS[who][0]).update(changes)
-
-
-def make_professor(client, db):
-    sign_in(client, "prof")
-    set_profile(db, "prof", role="professor")
-
-
-def log_moment(client, who="student", **overrides):
-    body = {
-        "title": "Final presentation",
-        "type": "presentation",
-        "courseCode": "cs  320",
-        "date": "2026-10-07",
-        "professorEmail": f"prof@{DOMAIN}",
-        **overrides,
-    }
-    return client.post("/api/moments", json=body, headers=auth(who))
 
 
 def approval_body(who="prof"):
