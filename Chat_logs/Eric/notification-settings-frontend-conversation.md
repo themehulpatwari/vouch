@@ -68,3 +68,11 @@ Saved this conversation to `Chat_logs/Eric/notification-settings-frontend-conver
 - Backend changes made earlier in the conversation were reverted.
 - Frontend lint passed after the final switch change. The earlier frontend test run passed 148 tests, and the earlier production build passed on retry.
 - The production build reported a Next.js security vulnerability and recommended an upgrade.
+
+## 5. Note about tests
+
+**User:**
+
+On the md file, can you not include any test case
+
+
