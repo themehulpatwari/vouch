@@ -1,23 +1,20 @@
 "use client";
 
-import { BookOpen, Check, CircleCheckBig, Clock, CloudOff, FileText, SearchX, Users } from "lucide-react";
+import { Check, CircleCheckBig, Clock, CloudOff, FileText, SearchX, Users } from "lucide-react";
 import { useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { ConfirmationRow } from "@/components/domain/ConfirmationRow";
-import { CourseRow } from "@/components/domain/CourseRow";
 import { usePendingReview } from "@/components/domain/usePendingReview";
 import { TopBar } from "@/components/layout/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { NotificationBell } from "@/components/ui/NotificationBell";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { StatCard } from "@/components/ui/StatCard";
 import { Toast } from "@/components/ui/Toast";
 import { ViewAllLink } from "@/components/ui/ViewAllLink";
 import { useMoments } from "@/lib/data/moments";
-import type { Course } from "@/lib/types";
 
 const VISIBLE_PENDING = 4;
 
@@ -29,8 +26,7 @@ function rise(order: number) {
   };
 }
 
-// No course or letter-request data until the backend has it, so those show empty / zero
-const courses: Course[] = [];
+// No letter-request data until the backend has it, so that shows zero
 const letterRequests = 0;
 
 export function ProfessorDashboard() {
@@ -50,7 +46,6 @@ export function ProfessorDashboard() {
   const visiblePending = pending
     .filter((p) => matches(p.title, p.studentName, p.courseCode))
     .slice(0, VISIBLE_PENDING);
-  const visibleCourses = courses.filter((c) => matches(c.code, c.name));
 
   return (
     <>
@@ -74,7 +69,6 @@ export function ProfessorDashboard() {
               shortcut
               className="hidden w-[360px] sm:block"
             />
-            <NotificationBell hasUnread={pendingCount > 0} />
             <Avatar name={user.name} src={user.avatarUrl} />
           </>
         }
@@ -115,108 +109,60 @@ export function ProfessorDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
-        <SectionCard
-          {...rise(4)}
-          title={
-            <>
-              Pending Confirmations
-              {pendingCount > 0 && (
-                <span
-                  key={pendingCount}
-                  className="animate-pop rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums ring-1 ring-white/60 ring-inset motion-reduce:animate-none"
-                >
-                  {pendingCount}
-                </span>
-              )}
-            </>
-          }
-          action={<ViewAllLink href="/professor/pending" />}
-        >
-          {visiblePending.length > 0 ? (
-            <div className="-mb-2 flex flex-col">
-              {visiblePending.map((item) => (
-                <ConfirmationRow
-                  key={item.id}
-                  item={item}
-                  leaving={leavingIds.includes(item.id)}
-                  href={`/professor/moments/${item.id}`}
-                  commentCount={commentCounts.get(item.id)}
-                  onConfirm={(i) => resolve(i, "confirm")}
-                  onDecline={(i) => resolve(i, "decline")}
-                />
-              ))}
-            </div>
-          ) : q ? (
-            <EmptyState
-              icon={SearchX}
-              color="purple"
-              title="No pending moments match your search"
-              description={`Nothing for “${query.trim()}”. Try a student name or course code.`}
-            />
-          ) : error ? (
-            <EmptyState
-              icon={CloudOff}
-              color="amber"
-              title="Couldn't load your requests"
-              description={error}
-            />
-          ) : (
-            <EmptyState
-              icon={CircleCheckBig}
-              color="green"
-              title="You're all caught up"
-              description="No student moments are waiting for your review."
-            />
-          )}
-        </SectionCard>
-
-        <SectionCard
-          {...rise(5)}
-          title="Your Courses"
-          action={<ViewAllLink href="/professor/courses" />}
-        >
-          {visibleCourses.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {visibleCourses.map((course) => (
-                <CourseRow
-                  key={course.id}
-                  course={course}
-                  // Index in the full list, so filtering doesn't change a course's look
-                  index={courses.indexOf(course)}
-                  href="/professor/courses"
-                  trailing={
-                    <div className="shrink-0 text-right text-xs text-muted tabular-nums">
-                      <p>
-                        <span className="font-semibold text-fg">{course.studentCount}</span>{" "}
-                        {course.studentCount === 1 ? "student" : "students"}
-                      </p>
-                      <p>
-                        <span className="font-semibold text-fg">{course.momentCount}</span>{" "}
-                        {course.momentCount === 1 ? "moment" : "moments"}
-                      </p>
-                    </div>
-                  }
-                />
-              ))}
-            </div>
-          ) : q ? (
-            <EmptyState
-              icon={SearchX}
-              color="purple"
-              title="No courses match your search"
-              description={`Nothing for “${query.trim()}”.`}
-            />
-          ) : (
-            <EmptyState
-              icon={BookOpen}
-              color="green"
-              title="No courses yet"
-              description="Your courses will show up here."
-            />
-          )}
-        </SectionCard>
-      </div>
+      <SectionCard
+        {...rise(4)}
+        title={
+          <>
+            Pending Confirmations
+            {pendingCount > 0 && (
+              <span
+                key={pendingCount}
+                className="animate-pop rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums ring-1 ring-white/60 ring-inset motion-reduce:animate-none"
+              >
+                {pendingCount}
+              </span>
+            )}
+          </>
+        }
+        action={<ViewAllLink href="/professor/pending" />}
+      >
+        {visiblePending.length > 0 ? (
+          <div className="-mb-2 flex flex-col">
+            {visiblePending.map((item) => (
+              <ConfirmationRow
+                key={item.id}
+                item={item}
+                leaving={leavingIds.includes(item.id)}
+                href={`/professor/moments/${item.id}`}
+                commentCount={commentCounts.get(item.id)}
+                onConfirm={(i) => resolve(i, "confirm")}
+                onDecline={(i) => resolve(i, "decline")}
+              />
+            ))}
+          </div>
+        ) : q ? (
+          <EmptyState
+            icon={SearchX}
+            color="purple"
+            title="No pending moments match your search"
+            description={`Nothing for “${query.trim()}”. Try a student name or course code.`}
+          />
+        ) : error ? (
+          <EmptyState
+            icon={CloudOff}
+            color="amber"
+            title="Couldn't load your requests"
+            description={error}
+          />
+        ) : (
+          <EmptyState
+            icon={CircleCheckBig}
+            color="green"
+            title="You're all caught up"
+            description="No student moments are waiting for your review."
+          />
+        )}
+      </SectionCard>
 
       {toast && (
         <Toast
