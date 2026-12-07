@@ -10,7 +10,7 @@ export function Sidebar({ role }: { role: Role }) {
   const { items, settings, signOut } = NAV[role];
 
   return (
-    <aside className="sticky top-0 h-screen w-[84px] shrink-0 p-3 md:w-[244px]">
+    <aside className="app-sidebar sticky top-0 h-screen w-[84px] shrink-0 p-3 md:w-[244px]">
       <div className="glass flex h-full flex-col rounded-panel px-3 py-5 shadow-glass">
         <div className="mb-7 flex justify-center px-1 md:justify-start md:px-2">
           <Logo href={items[0].href} className="md:hidden" markOnly size={32} />

@@ -166,7 +166,7 @@ export function ProfessorMomentsBrowser({
                   onClick={() => setFiltersOpen((open) => !open)}
                 >
                   <SlidersHorizontal aria-hidden />
-                  {activeFilterCount > 0 && <span aria-hidden className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] text-accent-fg">{activeFilterCount}</span>}
+                  {activeFilterCount > 0 && <span aria-hidden className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent-fill text-[10px] text-accent-fg">{activeFilterCount}</span>}
                 </Button>
               </div>
             }

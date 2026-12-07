@@ -18,7 +18,7 @@ type AvatarProps = {
 export function Avatar({ name, src, size = "md", className }: AvatarProps) {
   const classes = cn(
     "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-accent-fg",
-    "bg-linear-to-br from-accent/70 to-accent shadow-[0_6px_16px_-8px_var(--accent)] ring-2 ring-white/80",
+    "bg-linear-to-br from-accent-fill/70 to-accent-fill shadow-[0_6px_16px_-8px_var(--accent)] ring-2 ring-highlight/80",
     SIZES[size].box,
     className,
   );
@@ -54,7 +54,7 @@ export function AvatarStack({ people, max = 3, className }: AvatarStackProps) {
         <Avatar key={p.name} name={p.name} src={p.src} size="sm" />
       ))}
       {extra > 0 && (
-        <span className="inline-flex size-6 items-center justify-center rounded-full bg-glass-strong text-[10px] font-semibold text-fg-secondary ring-2 ring-white/80">
+        <span className="inline-flex size-6 items-center justify-center rounded-full bg-glass-strong text-[10px] font-semibold text-fg-secondary ring-2 ring-highlight/80">
           +{extra}
         </span>
       )}

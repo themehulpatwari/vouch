@@ -3,7 +3,7 @@
 Other routers depend on get_current_profile.
 """
 
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -225,6 +225,25 @@ def edit_my_profile(
         return to_profile(profile)
     row = db.table("profiles").update(changes).eq("id", profile["id"]).execute().data[0]
     return to_profile(row)
+
+
+class Appearance(CamelModel):
+    theme: Literal["light", "dark"]
+
+
+@router.get("/me/settings", response_model=Appearance)
+def get_my_settings(profile: dict = Depends(get_current_profile)):
+    return {"theme": profile["theme"]}
+
+
+@router.patch("/me/settings", response_model=Appearance)
+def update_my_settings(
+    body: Appearance,
+    profile: dict = Depends(get_current_profile),
+    db: Client = Depends(get_db),
+):
+    row = db.table("profiles").update({"theme": body.theme}).eq("id", profile["id"]).execute().data[0]
+    return {"theme": row["theme"]}
 
 
 @router.get("/students/{email}", response_model=StudentProfile, response_model_exclude_none=True)

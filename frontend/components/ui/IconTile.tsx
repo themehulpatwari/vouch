@@ -38,7 +38,7 @@ export function IconTile({ icon: Icon, color, size = "md", variant = "soft", cla
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center ring-1 ring-white/60 ring-inset",
+        "flex shrink-0 items-center justify-center ring-1 ring-highlight/60 ring-inset",
         SIZES[size].box,
         variant === "vivid" ? cn(VIVID[color], "text-white") : SOFT[color],
         className,

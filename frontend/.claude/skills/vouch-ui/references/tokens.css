@@ -83,9 +83,88 @@
   --aurora-3: #f6c2e9;
 }
 
+
+/* The page and role wrappers both define accents. Override at both levels
+   so a nested role never inherits a light-mode palette. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fg: #f3f4f6;
+  --fg-secondary: #c4cad3;
+  --muted: #a6afbd;
+  --subtle: #9ca3af;
+  --border: #353c49;
+  --border-strong: #586273;
+  --surface: #19212d;
+  --surface-hover: #252e3a;
+  --glass: rgb(255 255 255 / 0.045);
+  --glass-strong: rgb(255 255 255 / 0.06);
+  --glass-subtle: rgb(255 255 255 / 0.035);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-edge: transparent;
+  --glass-highlight: rgb(255 255 255 / 0.04);
+  --highlight: rgb(255 255 255 / 0.16);
+  --success: #65d6a4;
+  --success-fill: #227952;
+  --success-soft: rgb(71 190 134 / 0.13);
+  --warning: #efbd74;
+  --warning-soft: rgb(236 172 78 / 0.13);
+  --danger: #ff969a;
+  --danger-soft: rgb(241 100 110 / 0.14);
+  --tile-blue-soft: rgb(86 147 255 / 0.16);
+  --tile-green-soft: var(--success-soft);
+  --tile-amber-soft: var(--warning-soft);
+  --tile-purple-soft: rgb(169 138 255 / 0.16);
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] [data-role="student"],
+[data-theme="dark"] [data-role="professor"] {
+  --page-bg: #090d12;
+  --accent: #66d4a3;
+  --accent-fill: #18774f;
+  --accent-hover: #86e8bb;
+  --accent-soft: rgb(68 189 132 / 0.14);
+  --aurora-1: #259b79;
+  --aurora-2: #276798;
+  --aurora-3: #817d3e;
+}
+
+[data-theme="dark"] [data-role="professor"] {
+  --accent: #b5a4ff;
+  --accent-fill: #654ac0;
+  --accent-hover: #cfbfff;
+  --accent-soft: rgb(149 112 245 / 0.15);
+  --aurora-1: #7850bb;
+  --aurora-2: #305e9a;
+  --aurora-3: #985c80;
+}
+
+[data-theme="dark"] .aurora-blob { opacity: 0.17; }
+[data-theme="dark"] .app-sidebar { padding: 0; }
+[data-theme="dark"] .app-sidebar > div {
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+}
+[data-theme="dark"] .app-sidebar [aria-current="page"] {
+  background-color: rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+}
+[data-theme="dark"] .list-row {
+  background-color: transparent;
+  border-width: 0 0 1px;
+  border-color: rgb(255 255 255 / 0.06);
+  border-radius: 0;
+}
+[data-theme="dark"] .list-row:hover {
+  background-color: var(--glass-subtle);
+  box-shadow: none;
+  translate: none;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
+  --color-highlight: var(--highlight, white);
   --color-fg: var(--fg);
   --color-fg-secondary: var(--fg-secondary);
   --color-muted: var(--muted);
@@ -102,6 +181,8 @@
   --color-glass-border: var(--glass-border);
 
   --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill, var(--accent));
+  --color-success-fill: var(--success-fill, var(--success));
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
@@ -132,13 +213,13 @@
 
   /* glass: resting glass surfaces. glass-hover: lifted on hover. overlay: menus and toasts */
   --shadow-glass:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.85), 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 0 var(--glass-highlight, rgb(255 255 255 / 0.85)), 0 0 0 1px var(--glass-edge),
     0 12px 32px -16px rgb(30 24 80 / 0.22);
   --shadow-glass-hover:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.9), 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 0 var(--glass-highlight, rgb(255 255 255 / 0.9)), 0 0 0 1px var(--glass-edge),
     0 18px 40px -16px rgb(30 24 80 / 0.3);
   --shadow-overlay:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.6), 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 0 var(--glass-highlight, rgb(255 255 255 / 0.6)), 0 0 0 1px var(--glass-edge),
     0 24px 48px -12px rgb(30 24 80 / 0.28);
 
   /* One easing curve for everything, so motion feels consistent */

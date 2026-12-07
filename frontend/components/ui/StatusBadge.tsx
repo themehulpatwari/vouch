@@ -12,7 +12,7 @@ export function StatusBadge({ status, className }: { status: MomentStatus; class
   return (
     <span
       className={cn(
-        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ring-1 ring-white/60 ring-inset",
+        "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ring-1 ring-highlight/60 ring-inset",
         colors,
         className,
       )}

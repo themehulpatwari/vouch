@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, createContext, type ReactNode, use, useEffect, useState } from "react";
 
+import { ThemeProvider } from "@/components/settings/ThemeProvider";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -61,7 +62,11 @@ export function AuthGate({ role, children }: { role: Role; children: ReactNode }
   }, [attempt, loginPath, role, router]);
 
   if (state.status === "ready") {
-    return <CurrentUserContext value={state.user}>{children}</CurrentUserContext>;
+    return (
+      <CurrentUserContext value={state.user}>
+        <ThemeProvider key={state.user.id}>{children}</ThemeProvider>
+      </CurrentUserContext>
+    );
   }
 
   if (state.status === "wrong-domain") {

@@ -8,10 +8,10 @@ type Size = "sm" | "md" | "lg" | "icon";
 // Filled buttons: top-lit gradient, inner highlight, and a soft glow in their own color
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-linear-to-b from-accent/85 to-accent text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_6px_16px_-8px_var(--accent)] hover:brightness-110",
+    "bg-linear-to-b from-accent-fill/85 to-accent-fill text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_6px_16px_-8px_var(--accent)] hover:brightness-110",
   // Confirm actions: always green, on both roles
   success:
-    "bg-linear-to-b from-success/85 to-success text-success-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_6px_16px_-8px_var(--success)] hover:brightness-110",
+    "bg-linear-to-b from-success-fill/85 to-success-fill text-success-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_6px_16px_-8px_var(--success)] hover:brightness-110",
   danger: "bg-red-700 text-white hover:bg-red-800 focus-visible:ring-red-700/50",
   outline: "glass-strong text-fg shadow-glass hover:bg-surface",
   ghost: "text-muted hover:bg-glass-strong hover:text-fg",
