@@ -73,6 +73,6 @@ Saved this conversation to `Chat_logs/Eric/notification-settings-frontend-conver
 
 **User:**
 
-On the md file, can you not include any test case
+Can you not include any test case
 
 
