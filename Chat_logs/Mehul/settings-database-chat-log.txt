@@ -1,0 +1,16 @@
+Settings database (theme + email notifications)
+Branch: database/settings
+
+Prompt 1:
+"we want to add a new thing inside settings dark mode/light mode toggle and a notifications setting for professor and student where they choose how much notifications through email do they get. my task is to setup database for it, thats it. lets discuss"
+
+What was done:
+- Looked at the current schema and email code. Students get one vouch email (moment confirmed); professors get none yet, only account emails.
+- Proposed two columns on profiles instead of a separate settings table.
+
+Decisions:
+- The dark mode branch already adds profiles.theme ('light' | 'dark') and GET/PATCH /api/profiles/me/settings, and the column is live in Supabase. Theme is left to that PR.
+- This task adds only the email setting, in the same style: profiles.email_notifications, one of 'all' | 'important' | 'none', default 'all'. Account emails always send.
+
+What was done:
+- Added backend/supabase/migrations/20261207010000_profile_email_notifications.sql.
