@@ -35,6 +35,8 @@
   --glass-strong: rgb(255 255 255 / 0.8);
   --glass-subtle: rgb(255 255 255 / 0.42);
   --glass-border: rgb(255 255 255 / 0.72);
+  --sidebar-line: rgb(24 20 64 / 0.09);
+  --sidebar-active: var(--glass-strong);
   --glass-edge: rgb(24 20 64 / 0.06);
 
   /* Semantic (do NOT change per role) */
@@ -100,6 +102,8 @@
   --glass-strong: rgb(255 255 255 / 0.06);
   --glass-subtle: rgb(255 255 255 / 0.035);
   --glass-border: rgb(255 255 255 / 0.08);
+  --sidebar-line: var(--glass-border);
+  --sidebar-active: rgb(255 255 255 / 0.09);
   --glass-edge: transparent;
   --glass-highlight: rgb(255 255 255 / 0.04);
   --highlight: rgb(255 255 255 / 0.16);
@@ -140,14 +144,9 @@
 }
 
 [data-theme="dark"] .aurora-blob { opacity: 0.17; }
-[data-theme="dark"] .app-sidebar { padding: 0; }
-[data-theme="dark"] .app-sidebar > div {
+.app-sidebar {
   border-width: 0 1px 0 0;
-  border-radius: 0;
-}
-[data-theme="dark"] .app-sidebar [aria-current="page"] {
-  background-color: rgb(255 255 255 / 0.09);
-  box-shadow: inset 0 0 0 1px var(--glass-border);
+  border-color: var(--sidebar-line);
 }
 [data-theme="dark"] .list-row {
   background-color: transparent;

@@ -11,7 +11,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
     <div data-role={role} className="relative isolate flex min-h-screen text-fg">
       <AuroraBackground />
       <Sidebar role={role} />
-      <main className="min-w-0 flex-1 px-4 py-6 md:py-7 md:pr-8 md:pl-4">
+      <main className="min-w-0 flex-1 px-4 py-6 md:py-7 md:pr-8 md:pl-6">
         <AuthGate role={role}>{children}</AuthGate>
       </main>
     </div>
