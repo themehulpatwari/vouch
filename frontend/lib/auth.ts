@@ -1,6 +1,7 @@
 // Sign-in, sign-out, and the session check through Supabase.
 // Components call these instead of Supabase directly.
 
+import { applyTheme } from "@/lib/theme";
 import { ApiError, getMe } from "@/lib/api";
 import { errorMessage } from "@/lib/format";
 import { getSupabase, UNIVERSITY_EMAIL_DOMAIN } from "@/lib/supabase";
@@ -59,7 +60,10 @@ export async function checkSession(): Promise<SessionCheck> {
 /** Calls `callback` when this tab or another one signs out. Returns the unsubscribe function. */
 export function onSignedOut(callback: () => void) {
   const { data } = getSupabase().auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") callback();
+    if (event === "SIGNED_OUT") {
+      applyTheme("light");
+      callback();
+    }
   });
   return () => data.subscription.unsubscribe();
 }
@@ -119,4 +123,5 @@ export async function signOut() {
   // "local" signs out this browser only, not the user's other devices
   const { error } = await getSupabase().auth.signOut({ scope: "local" });
   if (error) throw error;
+  applyTheme("light");
 }

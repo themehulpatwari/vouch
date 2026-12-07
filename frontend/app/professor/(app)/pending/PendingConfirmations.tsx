@@ -37,7 +37,7 @@ export function PendingConfirmations() {
             {pendingCount > 0 && (
               <span
                 key={pendingCount}
-                className="animate-pop rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums ring-1 ring-white/60 ring-inset motion-reduce:animate-none"
+                className="animate-pop rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums ring-1 ring-highlight/60 ring-inset motion-reduce:animate-none"
               >
                 {pendingCount}
               </span>

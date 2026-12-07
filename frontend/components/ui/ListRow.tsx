@@ -22,7 +22,7 @@ export function ListRow({ leading, title, meta, trailing, href, className }: Lis
     // Rows sit inside a glass card, so they're a lighter tint with no blur of their own
     <div
       className={cn(
-        "flex items-center gap-3 rounded-row border border-glass-border bg-glass-subtle px-3 py-2.5",
+        "list-row flex items-center gap-3 rounded-row border border-glass-border bg-glass-subtle px-3 py-2.5",
         "transition-[background-color,box-shadow,translate] duration-300 ease-smooth",
         "hover:-translate-y-px hover:bg-glass-strong hover:shadow-glass",
         // The ring shows on the row when its link has keyboard focus

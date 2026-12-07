@@ -234,3 +234,33 @@ def test_dual_role_account_has_a_public_profile_and_can_vouch(monkeypatch):
         {**PROFILE, "role": "student"}
     ]
     assert find_professor_id(db, "dnguyen@umass.edu") == "u1"
+
+
+@pytest.mark.parametrize("role", ["student", "professor"])
+def test_account_appearance(role):
+    db = edit_db({**PROFILE, "role": role, "theme": "dark"})
+    app.dependency_overrides[get_current_profile] = lambda: {**PROFILE, "role": role, "theme": "light"}
+    path = "/api/profiles/me/settings"
+    assert client.get(path).json() == {"theme": "light"}
+    assert client.patch(path, json={"theme": "dark"}).json() == {"theme": "dark"}
+    db.table.return_value.update.assert_called_once_with({"theme": "dark"})
+    db.table.return_value.update.return_value.eq.assert_called_once_with("id", PROFILE["id"])
+    for invalid in (None, "system"):
+        assert client.patch(path, json={"theme": invalid}).status_code == 422
+
+
+def test_settings_requires_authentication():
+    path = "/api/profiles/me/settings"
+    assert client.get(path).status_code == 401
+    assert client.patch(path, json={"theme": "dark"}).status_code == 401
+
+
+
+def test_settings_reports_missing_migration_before_read_or_write():
+    db = edit_db()
+    app.dependency_overrides[get_current_profile] = lambda: PROFILE
+    path = "/api/profiles/me/settings"
+    for response in (client.get(path), client.patch(path, json={"theme": "dark"})):
+        assert response.status_code == 503
+        assert "migration" in response.json()["detail"]
+    db.table.return_value.update.assert_not_called()

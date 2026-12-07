@@ -49,7 +49,7 @@ export default function Home() {
             style={{ animationDelay: `${150 + i * 90}ms` }}
             className="glass group animate-rise rounded-card p-6 shadow-glass transition-[box-shadow,translate] duration-500 ease-smooth hover:-translate-y-1 hover:shadow-glass-hover focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:outline-none motion-reduce:animate-none"
           >
-            <span className="flex size-12 items-center justify-center rounded-row bg-linear-to-br from-accent/70 to-accent text-accent-fg shadow-[0_8px_20px_-8px_var(--accent)] ring-1 ring-white/50 ring-inset">
+            <span className="flex size-12 items-center justify-center rounded-row bg-linear-to-br from-accent-fill/70 to-accent-fill text-accent-fg shadow-[0_8px_20px_-8px_var(--accent)] ring-1 ring-highlight/50 ring-inset">
               <Icon size={22} strokeWidth={2} aria-hidden />
             </span>
             <span className="mt-4 flex items-center gap-1.5 text-base font-semibold text-fg">

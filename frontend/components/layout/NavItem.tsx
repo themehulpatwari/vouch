@@ -20,7 +20,7 @@ export function NavItem({ label, href, icon: Icon }: NavEntry) {
         "transition-[background-color,box-shadow,color] duration-300 ease-smooth",
         "focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:outline-none",
         active
-          ? "bg-glass-strong font-semibold text-fg shadow-glass"
+          ? "bg-(--sidebar-active) font-semibold text-fg inset-ring inset-ring-(--sidebar-line)"
           : "text-fg-secondary hover:bg-glass-subtle hover:text-fg",
       )}
     >
@@ -33,7 +33,7 @@ export function NavItem({ label, href, icon: Icon }: NavEntry) {
           active ? "text-accent" : "text-muted group-hover:text-fg",
         )}
       />
-      <span className="sr-only md:not-sr-only">{label}</span>
+      <span className="sr-only whitespace-nowrap md:not-sr-only">{label}</span>
     </Link>
   );
 }
