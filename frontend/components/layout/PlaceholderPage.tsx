@@ -11,13 +11,14 @@ export function PlaceholderPage({ title, subtitle, children }: { title: string; 
     <>
       <TopBar title={title} subtitle={subtitle} />
       <Card className="animate-rise motion-reduce:animate-none">
-        {children}
-        <EmptyState
-          icon={Hammer}
-          color="purple"
-          title="Coming soon"
-          description="This page hasn't been built yet."
-        />
+        {children ?? (
+          <EmptyState
+            icon={Hammer}
+            color="purple"
+            title="Coming soon"
+            description="This page hasn't been built yet."
+          />
+        )}
       </Card>
     </>
   );

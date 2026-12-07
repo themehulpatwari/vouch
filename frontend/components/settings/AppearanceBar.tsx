@@ -9,7 +9,7 @@ export function AppearanceBar() {
   const dark = theme === "dark";
   const Icon = dark ? Moon : Sun;
   return (
-    <section aria-label="Appearance" className="mb-4 border-b border-glass-border pb-4">
+    <section aria-label="Appearance">
       <div className="flex items-center justify-between rounded-row border border-glass-border bg-glass-subtle px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold text-fg">Appearance</h2>
