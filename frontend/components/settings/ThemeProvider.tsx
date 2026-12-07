@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
 import { applyTheme, type Theme } from "@/lib/theme";
 
 const settingsPath = "/api/profiles/me/settings";
@@ -40,10 +40,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       applyTheme(theme);
       setTheme(theme);
       setStatus("ready");
-    }).catch(() => {
+    }).catch((cause: unknown) => {
       if (controller.signal.aborted) return;
       setStatus("loadError");
-      setError("Couldn’t load your appearance preference.");
+      setError(cause instanceof ApiError && cause.status === 503
+        ? cause.message : "Couldn’t load your appearance preference.");
     });
     return () => {
       active.current = false;

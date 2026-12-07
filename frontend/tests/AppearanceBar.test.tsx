@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppearanceBar } from "@/components/settings/AppearanceBar";
 import { ThemeProvider } from "@/components/settings/ThemeProvider";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
 import { themeBootstrap } from "@/lib/theme";
 
-vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/api", async (original) => ({
+  ...await original<typeof import("@/lib/api")>(), apiFetch: vi.fn(),
+}));
 
 function mount() {
   render(<ThemeProvider><AppearanceBar /></ThemeProvider>);
@@ -44,6 +46,17 @@ describe("appearance", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(screen.getByRole("status").textContent).toContain("Couldn’t save");
     expect(button.disabled).toBe(false);
+  });
+
+  it("explains a missing migration and reloads settings after Retry", async () => {
+    const message = "Appearance is unavailable until the profile theme migration is applied.";
+    vi.mocked(apiFetch).mockRejectedValueOnce(new ApiError(503, message)).mockResolvedValueOnce({ theme: "light" });
+    const button = mount();
+    expect((await screen.findByRole("status")).textContent).toContain(message);
+    expect(button.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(button.disabled).toBe(false));
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("saves the selected theme and updates the first-paint cache", async () => {

@@ -231,15 +231,21 @@ class Appearance(CamelModel):
     theme: Literal["light", "dark"]
 
 
+def get_settings_profile(profile: dict = Depends(get_current_profile)) -> dict:
+    if "theme" not in profile:
+        raise HTTPException(503, "Appearance is unavailable until the profile theme migration is applied.")
+    return profile
+
+
 @router.get("/me/settings", response_model=Appearance)
-def get_my_settings(profile: dict = Depends(get_current_profile)):
+def get_my_settings(profile: dict = Depends(get_settings_profile)):
     return {"theme": profile["theme"]}
 
 
 @router.patch("/me/settings", response_model=Appearance)
 def update_my_settings(
     body: Appearance,
-    profile: dict = Depends(get_current_profile),
+    profile: dict = Depends(get_settings_profile),
     db: Client = Depends(get_db),
 ):
     row = db.table("profiles").update({"theme": body.theme}).eq("id", profile["id"]).execute().data[0]

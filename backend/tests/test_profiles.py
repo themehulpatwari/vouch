@@ -253,3 +253,14 @@ def test_settings_requires_authentication():
     path = "/api/profiles/me/settings"
     assert client.get(path).status_code == 401
     assert client.patch(path, json={"theme": "dark"}).status_code == 401
+
+
+
+def test_settings_reports_missing_migration_before_read_or_write():
+    db = edit_db()
+    app.dependency_overrides[get_current_profile] = lambda: PROFILE
+    path = "/api/profiles/me/settings"
+    for response in (client.get(path), client.patch(path, json={"theme": "dark"})):
+        assert response.status_code == 503
+        assert "migration" in response.json()["detail"]
+    db.table.return_value.update.assert_not_called()
