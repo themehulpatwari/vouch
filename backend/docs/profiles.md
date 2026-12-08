@@ -84,6 +84,24 @@ Errors:
 - 400 `Enter a LinkedIn link, like https://linkedin.com/your-name.` (or the GitHub one) for a link to another site. Show `detail` as-is.
 - 422 if a field is too long or `graduationDate` isn't `YYYY-MM`
 
+## Settings
+
+`GET /api/profiles/me/settings` returns the caller's appearance and email notification preference:
+
+```json
+{ "theme": "light", "emailNotifications": true }
+```
+
+`PATCH /api/profiles/me/settings` accepts either setting or both and returns the saved settings:
+
+```json
+{ "emailNotifications": false }
+```
+
+- `theme` is `light` or `dark`.
+- `emailNotifications` is a boolean stored on the signed-in user's profile. Students can turn moment update emails on or off; professors can turn professor access approval and rejection emails on or off. New applicants without a profile default to on. Admin alerts are unaffected.
+- Empty updates or invalid values return 422. Missing profile settings migrations return 503.
+
 ## GET /api/profiles/students/{email}
 
 A student's profile and confirmed moments, for a professor that student has asked to vouch for at least one moment (any status). It shows everything the public page shows, plus the student's email. Used by the professor's student page, `/professor/students/{email}`.

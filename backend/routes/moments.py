@@ -29,7 +29,7 @@ MomentType = Literal["presentation", "discussion", "grade", "meeting", "tutoring
 MOMENT_COLUMNS = (
     "id, title, type, occurred_on, status, description, "
     "course:courses(code), "
-    "student:profiles!student_id(full_name, email), "
+    "student:profiles!student_id(full_name, email, email_notifications), "
     "voucher:profiles!voucher_id(full_name, email), "
     "comments:moment_comments(count)"
 )
@@ -100,6 +100,7 @@ def to_record(row: dict) -> dict:
         "description": row.get("description"),
         "student_name": display_name(row["student"]),
         "student_email": row["student"]["email"],
+        "student_email_notifications": row["student"].get("email_notifications", True),
         "professor_name": display_name(voucher) if voucher else None,
         "professor_email": voucher["email"] if voucher else None,
         # comments:moment_comments(count) comes back as [{"count": n}]
@@ -213,7 +214,7 @@ def set_moment_status(
     if not rows:
         raise HTTPException(404, "Moment not found")
     record = get_record(db, rows[0]["id"])
-    if body.status == "confirmed":
+    if body.status == "confirmed" and record.get("student_email_notifications", True):
         background_tasks.add_task(notify_students_of_vouch, record)
     return record
 

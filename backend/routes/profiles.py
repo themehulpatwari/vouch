@@ -227,29 +227,38 @@ def edit_my_profile(
     return to_profile(row)
 
 
-class Appearance(CamelModel):
+class Settings(CamelModel):
     theme: Literal["light", "dark"]
+    email_notifications: bool
+
+
+class SettingsEdit(CamelModel):
+    theme: Literal["light", "dark"] | None = None
+    email_notifications: bool | None = None
 
 
 def get_settings_profile(profile: dict = Depends(get_current_profile)) -> dict:
-    if "theme" not in profile:
-        raise HTTPException(503, "Appearance is unavailable until the profile theme migration is applied.")
+    if "theme" not in profile or "email_notifications" not in profile:
+        raise HTTPException(503, "Settings are unavailable until the profile settings migrations are applied.")
     return profile
 
 
-@router.get("/me/settings", response_model=Appearance)
+@router.get("/me/settings", response_model=Settings)
 def get_my_settings(profile: dict = Depends(get_settings_profile)):
-    return {"theme": profile["theme"]}
+    return {"theme": profile["theme"], "email_notifications": profile["email_notifications"]}
 
 
-@router.patch("/me/settings", response_model=Appearance)
+@router.patch("/me/settings", response_model=Settings)
 def update_my_settings(
-    body: Appearance,
+    body: SettingsEdit,
     profile: dict = Depends(get_settings_profile),
     db: Client = Depends(get_db),
 ):
-    row = db.table("profiles").update({"theme": body.theme}).eq("id", profile["id"]).execute().data[0]
-    return {"theme": row["theme"]}
+    changes = body.model_dump(exclude_unset=True)
+    if not changes or any(value is None for value in changes.values()):
+        raise HTTPException(422, "Provide at least one setting with a valid value.")
+    row = db.table("profiles").update(changes).eq("id", profile["id"]).execute().data[0]
+    return {"theme": row["theme"], "email_notifications": row["email_notifications"]}
 
 
 @router.get("/students/{email}", response_model=StudentProfile, response_model_exclude_none=True)

@@ -52,7 +52,7 @@ All three return 403 `Admin access required` unless the caller's profile has `is
 
 - `GET /approvals/pending`: `{ "pending": [row, ...] }`, oldest first. Each row also has `username` (the email before `@`).
 - `POST /approvals/{id}/approve` and `/reject`: `{ "approval": row }`, with `status`, `reviewed_by` and `reviewed_at` set. 409 `Request not found or already reviewed` if the id is wrong or the request isn't pending anymore.
-- After responding, both email the professor at the request's email (see Email notifications). A 409 sends nothing, so a double click or a second admin never sends a second email.
+- After responding, the professor is always emailed. Pending applicants may not have a profile or a chance to manage professor notifications yet. A 409 sends nothing, so a double click or a second admin never sends a second email.
 
 Approving someone who has never signed in: there's no profile yet, so nothing is updated. The `profiles_apply_professor_approval` trigger (migration `20261102010000_apply_professor_approval_on_signup.sql`) makes their profile a professor when it's created on first sign-in.
 
@@ -85,12 +85,12 @@ Three emails, all in `emails.py`:
 | When | To | Function | Link |
 | --- | --- | --- | --- |
 | `POST /approvals` saves a request | every admin (`is_admin = true`), plus any `ADMIN_EMAIL` extras | `notify_admins_of_request` | `/admin` |
-| An admin approves it | the professor (the request's email) | `notify_professor_of_approval` | `/professor/login` |
-| An admin rejects it | the professor | `notify_professor_of_rejection` | `/professor/request-approval`, to ask again |
+| An admin approves it | the professor (always sent) | `notify_professor_of_approval` | `/professor/login` |
+| An admin rejects it | the professor (always sent) | `notify_professor_of_rejection` | `/professor/request-approval`, to ask again |
 
 The rejection email is neutral on purpose: no reason (none is stored) and nothing about which admin reviewed it.
 
-They're sent from a Gmail account over SMTP with an app password, in a FastAPI background task. The response doesn't wait for it, and a failed email never fails the request: it's logged, and the request or review is still saved.
+They're sent from a Gmail account over SMTP with an app password, in a FastAPI background task. The response doesn't wait for it, and a failed email never fails the request: it's logged, and the request or review is still saved. Access decision emails and admin alerts are not controlled by the email preference.
 
 Requests added by hand in Supabase don't send an email, because only the endpoint sends.
 
