@@ -44,10 +44,10 @@ export function SettingsPage({ role }: { role: "student" | "professor" }) {
       <SectionCard title={<><Bell size={18} aria-hidden /> Email notifications</>}>
         <div className="flex items-center justify-between gap-4 rounded-row border border-glass-border bg-glass-subtle px-4 py-4">
           <div>
-            <h3 className="text-sm font-semibold text-fg">{role === "professor" ? "Professor emails" : "Moment emails"}</h3>
+            <h3 className="text-sm font-semibold text-fg">{role === "professor" ? "Vouch request emails" : "Moment emails"}</h3>
             <p className="mt-1 text-sm text-muted">{role === "professor"
-              ? "This setting will apply to future professor notifications. Access decision emails are always sent."
-              : "Get an email when a professor confirms or declines your moment."}</p>
+              ? "Get an email when a student asks you to vouch for a moment."
+              : "Get an email when a professor confirms your moment."}</p>
           </div>
           <button type="button" role="switch" aria-label="Email notifications" aria-checked={enabled}
             disabled={busy} onClick={toggleEmailNotifications}

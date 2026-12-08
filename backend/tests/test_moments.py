@@ -1,6 +1,6 @@
 from routes.moments import to_record
 from routes.profiles import get_current_profile
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from routes.courses import find_or_create_course, term_for
 
 from fastapi.testclient import TestClient
@@ -172,3 +172,43 @@ def test_edit_rejects_null_title():
 def test_to_record_comment_count():
     assert to_record(ROW)["comment_count"] == 0
     assert to_record({**ROW, "comments": [{"count": 3}]})["comment_count"] == 3
+
+
+def test_log_moment_emails_the_professor_unless_they_turned_emails_off():
+    for setting, sent in ((True, True), (False, False)):
+        db, tables = post_db()
+        tables["moments"].select.return_value.eq.return_value.execute.return_value.data = [
+            {**ROW, "voucher": {**ROW["voucher"], "email_notifications": setting}}
+        ]
+        login(db)
+        with patch("routes.moments.notify_professor_of_moment_request") as notify:
+            assert client.post("/api/moments", json=BODY).status_code == 201
+        assert notify.called is sent
+        if sent:
+            assert notify.call_args.args[0]["professor_email"] == PROF_EMAIL
+
+
+def test_confirm_emails_the_student_unless_they_turned_emails_off():
+    for setting, sent in ((True, True), (False, False)):
+        db = MagicMock()
+        db.table.return_value.update.return_value.eq.return_value.eq.return_value.execute.return_value.data = [{"id": MOMENT_ID}]
+        db.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [
+            {**ROW, "student": {**ROW["student"], "email_notifications": setting}}
+        ]
+        login(db)
+        with patch("routes.moments.notify_students_of_vouch") as notify:
+            assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "confirmed"}).status_code == 200
+            assert client.patch(f"/api/moments/{MOMENT_ID}/status", json={"status": "declined"}).status_code == 200
+        assert notify.call_count == (1 if sent else 0)
+
+
+def test_professor_request_email_escapes_the_student_input_and_links_to_pending():
+    from emails import notify_professor_of_moment_request
+    record = {**to_record(ROW), "title": "<b>Demo</b>"}
+    with patch("emails.send_email", return_value=True) as send:
+        assert notify_professor_of_moment_request(record) is True
+    to, subject, body = send.call_args.args
+    assert to == [PROF_EMAIL]
+    assert "Me" in subject
+    assert "&lt;b&gt;Demo&lt;/b&gt;" in body and "<b>Demo</b>" not in body
+    assert "/professor/pending" in body

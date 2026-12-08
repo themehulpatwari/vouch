@@ -99,7 +99,7 @@ Errors:
 ```
 
 - `theme` is `light` or `dark`.
-- `emailNotifications` is a boolean stored on the signed-in user's profile. Students can turn moment update emails on or off; professors can turn professor access approval and rejection emails on or off. New applicants without a profile default to on. Admin alerts are unaffected.
+- `emailNotifications` is a boolean stored on the signed-in user's profile. Students can turn off the email sent when a professor confirms their moment; professors can turn off the email sent when a student asks them to vouch for a moment. Defaults to on. Professor access decision emails and admin alerts are always sent.
 - Empty updates or invalid values return 422. Missing profile settings migrations return 503.
 
 ## GET /api/profiles/students/{email}
