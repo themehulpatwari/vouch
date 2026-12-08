@@ -167,6 +167,8 @@ def approve(
     # If they haven't signed in yet there's no profile to update. The
     # profiles_apply_professor_approval trigger makes them a professor when they first sign in.
     db.table("profiles").update({"role": "professor"}).eq("email", approval["email"]).execute()
+    # Access decisions are always emailed. Pending applicants may not have a profile
+    # yet, or may not have had a chance to manage their professor notification setting.
     background_tasks.add_task(notify_professor_of_approval, approval)
     return {"approval": approval}
 
@@ -179,5 +181,6 @@ def reject(
     db: Client = Depends(get_db),
 ):
     approval = _review(db, approval_id, "rejected", admin)
+    # A pending applicant's setting must not suppress the decision they are waiting for.
     background_tasks.add_task(notify_professor_of_rejection, approval)
     return {"approval": approval}

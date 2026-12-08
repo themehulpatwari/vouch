@@ -39,8 +39,7 @@ create table public.profiles (
   is_admin boolean not null default false,
   -- Settings page
   theme text not null default 'light' check (theme in ('light', 'dark')),
-  email_notifications text not null default 'all'
-    check (email_notifications in ('all', 'important', 'none')),
+  email_notifications boolean not null default true,
   created_at timestamptz not null default now()
 );
 
