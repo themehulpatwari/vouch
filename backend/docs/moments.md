@@ -102,6 +102,8 @@ Request:
 
 Response (201): the new moment (shape above), with `"status": "pending"` and `"commentCount": 0`.
 
+Vouch then emails the professor a link to `/professor/pending` in a background task, unless the professor turned email notifications off on their settings page.
+
 Errors:
 - 400 `Use the professor's @umass.edu email.` if the email is on another domain
 - 400 `<email> isn't a professor on Vouch yet.` if no account has that email, or it isn't a professor
@@ -162,7 +164,7 @@ Request:
 
 Response: the updated moment (shape above).
 
-When the status is set to `confirmed`, Vouch schedules an email to the student with the moment title. The email runs in a background task, so the response does not wait for delivery; email setup and troubleshooting are covered in `docs/approvals.md`.
+When the status is set to `confirmed`, Vouch schedules an email to the student with the moment title, unless the student turned email notifications off on their settings page. The email runs in a background task, so the response does not wait for delivery; email setup and troubleshooting are covered in `docs/approvals.md`.
 
 Errors:
 - 401, 403, 503: see above

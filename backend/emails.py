@@ -146,3 +146,21 @@ def notify_students_of_vouch(moment: dict) -> bool:
         "Your Vouch moment has been approved",
         body,
     )
+
+
+def notify_professor_of_moment_request(moment: dict) -> bool:
+    """Tell a professor a student asked them to vouch for a moment, with a link to their pending list.
+
+    Pass the moment record returned by routes.moments.get_record.
+    """
+    student = html.escape(moment.get("student_name") or "A student")
+    title = html.escape(moment.get("title") or "a moment")
+    course = html.escape(moment.get("course_code") or "")
+    body = f"""
+        <p>{student} asked you to vouch for <strong>{title}</strong>{f" in {course}" if course else ""}.</p>
+        <p><a href="{_app_url()}/professor/pending">Review it on your pending list</a></p>"""
+    return send_email(
+        [moment["professor_email"]],
+        f"New vouch request from {moment.get('student_name') or 'a student'}",
+        body,
+    )

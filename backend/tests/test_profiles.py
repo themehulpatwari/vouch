@@ -236,17 +236,35 @@ def test_dual_role_account_has_a_public_profile_and_can_vouch(monkeypatch):
     assert find_professor_id(db, "dnguyen@umass.edu") == "u1"
 
 
+SETTINGS = {"theme": "light", "email_notifications": True}
+
+
 @pytest.mark.parametrize("role", ["student", "professor"])
 def test_account_appearance(role):
-    db = edit_db({**PROFILE, "role": role, "theme": "dark"})
-    app.dependency_overrides[get_current_profile] = lambda: {**PROFILE, "role": role, "theme": "light"}
+    db = edit_db({**PROFILE, **SETTINGS, "role": role, "theme": "dark"})
+    app.dependency_overrides[get_current_profile] = lambda: {**PROFILE, **SETTINGS, "role": role}
     path = "/api/profiles/me/settings"
-    assert client.get(path).json() == {"theme": "light"}
-    assert client.patch(path, json={"theme": "dark"}).json() == {"theme": "dark"}
+    assert client.get(path).json() == {"theme": "light", "emailNotifications": True}
+    assert client.patch(path, json={"theme": "dark"}).json() == {"theme": "dark", "emailNotifications": True}
     db.table.return_value.update.assert_called_once_with({"theme": "dark"})
     db.table.return_value.update.return_value.eq.assert_called_once_with("id", PROFILE["id"])
     for invalid in (None, "system"):
         assert client.patch(path, json={"theme": invalid}).status_code == 422
+
+
+@pytest.mark.parametrize("role", ["student", "professor"])
+def test_account_email_notifications(role):
+    db = edit_db({**PROFILE, **SETTINGS, "role": role, "email_notifications": False})
+    app.dependency_overrides[get_current_profile] = lambda: {**PROFILE, **SETTINGS, "role": role}
+    path = "/api/profiles/me/settings"
+    assert client.get(path).json()["emailNotifications"] is True
+    res = client.patch(path, json={"emailNotifications": False})
+    assert res.json() == {"theme": "light", "emailNotifications": False}
+    db.table.return_value.update.assert_called_once_with({"email_notifications": False})
+    db.table.return_value.update.return_value.eq.assert_called_once_with("id", PROFILE["id"])
+    for invalid in ({}, {"emailNotifications": None}, {"emailNotifications": "sometimes"}):
+        assert client.patch(path, json=invalid).status_code == 422
+    db.table.return_value.update.assert_called_once()
 
 
 def test_settings_requires_authentication():

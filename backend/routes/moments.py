@@ -19,7 +19,7 @@ from routes.auth import UNIVERSITY_EMAIL_DOMAIN
 from routes.courses import find_or_create_course
 from routes.profiles import display_name, get_current_profile
 from schemas import CamelModel, NonEmptyStr
-from emails import notify_students_of_vouch
+from emails import notify_professor_of_moment_request, notify_students_of_vouch
 
 router = APIRouter(prefix="/api/moments", tags=["moments"])
 
@@ -30,7 +30,7 @@ MOMENT_COLUMNS = (
     "id, title, type, occurred_on, status, description, "
     "course:courses(code), "
     "student:profiles!student_id(full_name, email, email_notifications), "
-    "voucher:profiles!voucher_id(full_name, email), "
+    "voucher:profiles!voucher_id(full_name, email, email_notifications), "
     "comments:moment_comments(count)"
 )
 
@@ -103,6 +103,7 @@ def to_record(row: dict) -> dict:
         "student_email_notifications": row["student"].get("email_notifications", True),
         "professor_name": display_name(voucher) if voucher else None,
         "professor_email": voucher["email"] if voucher else None,
+        "professor_email_notifications": voucher.get("email_notifications", True) if voucher else False,
         # comments:moment_comments(count) comes back as [{"count": n}]
         "comment_count": (row.get("comments") or [{"count": 0}])[0]["count"],
     }
@@ -161,6 +162,7 @@ def list_moments(
 )
 def log_moment(
     body: NewMoment,
+    background_tasks: BackgroundTasks,
     profile: dict = Depends(get_current_profile),
     db: Client = Depends(get_db),
 ):
@@ -184,7 +186,11 @@ def log_moment(
         .execute()
         .data[0]
     )
-    return get_record(db, row["id"])
+    record = get_record(db, row["id"])
+    # The professor's settings page switch turns these off
+    if record["professor_email_notifications"]:
+        background_tasks.add_task(notify_professor_of_moment_request, record)
+    return record
 
 
 @router.patch("/{moment_id}/status", response_model=MomentRecord, response_model_exclude_none=True)
