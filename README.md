@@ -88,3 +88,4 @@ To deploy (we use Vercel), deploy `frontend/` and `backend/` separately with the
 - Emails go out through Gmail, for example when a professor confirms a moment.
 
 The API is documented in `backend/docs/`, and you can try it at http://127.0.0.1:8000/docs while the backend is running.
+
