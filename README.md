@@ -1,91 +1,94 @@
 # Vouch
 
-Vouch is a way for students to keep track of things they did in class (presentations, discussions, office hours, tutoring) and get a professor to vouch for them. We call each one a moment. A student adds a moment and sends it to a professor, and the professor confirms or declines it and can leave a comment. Confirmed moments go on the student's profile, which they can share with a link.
+Vouch lets students keep track of the things they do in class, like presentations, discussions, office hours and tutoring, and get a professor to vouch for them. We call each of these a moment. A student adds a moment and sends it to a professor, the professor confirms or declines it and can leave a comment on it too, and once it's confirmed it goes on the student's profile, which they can share with a link.
 
-You need a UMass account to sign in. Professors also have to be approved by an admin before they can vouch for anyone.
+You need a UMass account to sign in, and professors also have to get approved by an admin before they can vouch for anyone.
 
-Live app: https://vouch-nine-chi.vercel.app
+The live app is at https://vouch-nine-chi.vercel.app
 
 ## Running it locally
 
-You'll need Node 22+ and Python 3.
+You'll need Node 22+ and Python 3. First clone the repo:
 
-1. Clone the repo:
-   ```bash
-   git clone https://github.com/themehulpatwari/vouch.git
-   cd vouch
-   ```
-2. Install the root packages (this is just the tool that runs both servers together):
-   ```bash
-   npm install
-   ```
-3. Run setup. It makes the Python venv, installs the backend and frontend packages, and creates your env files:
-   ```bash
-   npm run setup
-   ```
-4. Fill in `backend/.env` and `frontend/.env.local`. See [Environment variables](#environment-variables) for what goes in them.
-5. Start it:
-   ```bash
-   npm run dev
-   ```
-   Backend is on http://127.0.0.1:8000, frontend is on http://localhost:3000. Ctrl+C stops both.
-6. Go to http://localhost:3000, pick student or professor, and sign in.
+```bash
+git clone https://github.com/themehulpatwari/vouch.git
+cd vouch
+```
 
-Run the tests with `npm test`.
+Then run these two. `npm install` only installs the tool that runs both servers together, and `npm run setup` does everything else, so it makes the Python venv, installs the backend and frontend packages and creates your env files.
 
-If signing in doesn't send you back to the app, add `http://localhost:3000/**` under Supabase → Authentication → URL Configuration → Redirect URLs.
+```bash
+npm install
+npm run setup
+```
+
+Before you start the app you have to fill in `backend/.env` and `frontend/.env.local` (the next section goes over what goes in them). Once that's done, run
+
+```bash
+npm run dev
+```
+
+and the backend comes up on http://127.0.0.1:8000 and the frontend on http://localhost:3000. Open the frontend, pick student or professor and sign in. Ctrl+C stops both servers, and `npm test` runs all the tests.
+
+If signing in doesn't send you back to the app, it's most likely the redirect URL. Add `http://localhost:3000/**` in Supabase under Authentication → URL Configuration → Redirect URLs and try again.
 
 ## Environment variables
 
-You can find the Supabase values in Supabase → Project Settings → API. Email the person below if you don't have access.
-Email: mpatwari@umass.edu
+Setup copies the env files from the `.env.example` files, so most of the values are already there and you mainly need to add the Supabase URL and keys. You can get those from Supabase under Project Settings → API, and if you don't have access to our project, email mpatwari@umass.edu.
 
-`backend/.env` (the backend won't start without these):
+The backend won't start without these four in `backend/.env`:
 
-| Variable | Value |
-| --- | --- |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_KEY` | Publishable (anon) key |
-| `SUPABASE_SECRET_KEY` | Secret key |
-| `UNIVERSITY_EMAIL_DOMAIN` | `umass.edu` |
+```
+SUPABASE_URL=<project URL>
+SUPABASE_KEY=<publishable (anon) key>
+SUPABASE_SECRET_KEY=<secret key>
+UNIVERSITY_EMAIL_DOMAIN=umass.edu
+```
 
-`frontend/.env.local`:
+And `frontend/.env.local` should look like this:
 
-| Variable | Value |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable (anon) key |
-| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` |
-| `NEXT_PUBLIC_UNIVERSITY_EMAIL_DOMAIN` | `umass.edu` |
-| `NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH` | `/approvals` (professors can't request access without it) |
-| `NEXT_PUBLIC_PROFESSOR_VERIFICATION_PATH` | `/approvals/status` |
+```
+NEXT_PUBLIC_SUPABASE_URL=<project URL>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable (anon) key>
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+NEXT_PUBLIC_UNIVERSITY_EMAIL_DOMAIN=umass.edu
+NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH=/approvals
+NEXT_PUBLIC_PROFESSOR_VERIFICATION_PATH=/approvals/status
+```
 
-The rest of `backend/.env.example` is optional. If you leave `GMAIL_SENDER` and `GMAIL_APP_PASSWORD` empty, the app still works, it just doesn't send emails.
+Don't leave out `NEXT_PUBLIC_PROFESSOR_APPROVAL_PATH`, because professors can't request access without it.
+
+Everything else in `backend/.env.example` is optional. The Gmail ones are only for emails, so if `GMAIL_SENDER` or `GMAIL_APP_PASSWORD` is empty the app still works fine, it just won't send any. The example file already has our sender address in it but not the password, so emails are off until you add one.
 
 ## Setting up your own Supabase
 
-If you want to run Vouch without our Supabase project:
+You only need this if you want to run Vouch without our Supabase project.
 
-1. Make a new project on https://supabase.com and put its URL and keys in your env files.
-2. Open the SQL Editor, paste in `backend/supabase/schema.sql` and run it. That sets up the whole database.
-3. Under Authentication → Hooks, add a "Before User Created" hook that uses `public.restrict_signup_to_umass`. This is what blocks non-UMass emails. If you're at a different school, change `umass.edu` in `schema.sql` before running it, and in both email domain env vars.
-4. For Google sign-in, create an OAuth client ID (type "Web application") in the Google Cloud Console under APIs & Services → Credentials, with `https://<your-project-ref>.supabase.co/auth/v1/callback` as the redirect URI. Then turn on Google under Supabase → Authentication → Sign In / Providers and paste in the client ID and secret. You can skip this and just use email and password.
-5. Under Authentication → URL Configuration, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/**` to the redirect URLs.
-6. Run the app (see above) and sign in once. Then make yourself an admin in the SQL Editor:
-   ```sql
-   update public.profiles set is_admin = true where email = 'you@umass.edu';
-   ```
-   Now you can approve professors at http://localhost:3000/admin.
-7. If you want emails, make a Gmail account, turn on 2-Step Verification, create an app password, and put the address and password in `GMAIL_SENDER` and `GMAIL_APP_PASSWORD`.
+Make a new project on https://supabase.com and put its URL and keys in your env files. Then open the SQL Editor, paste in `backend/supabase/schema.sql` and run it, and that sets up the whole database.
 
-To deploy (we use Vercel), deploy `frontend/` and `backend/` separately with the same env vars. Set `NEXT_PUBLIC_API_URL` to the backend URL, set `CORS_ORIGINS` and `APP_BASE_URL` to the frontend URL, and add the frontend URL with `/**` to the Supabase redirect URLs.
+Non-UMass emails get blocked by a hook, so under Authentication → Hooks add a "Before User Created" hook that uses `public.restrict_signup_to_umass`. If you're at a different school, change `umass.edu` in `schema.sql` before you run it, and in both of the email domain env vars too.
+
+Right now the only way to sign in is with Google, so you need to set it up. Go to the Google Cloud Console under APIs & Services → Credentials and create an OAuth client ID of type "Web application", with `https://<your-project-ref>.supabase.co/auth/v1/callback` as the redirect URI. After that, turn on Google in Supabase under Authentication → Sign In / Providers and paste in the client ID and secret. Email and password sign-in is still in the code but turned off, and if you want it back you can set `EMAIL_SIGN_IN` to `true` in `frontend/components/auth/SignInForm.tsx` and turn on the Email provider in Supabase.
+
+Under Authentication → URL Configuration, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/**` to the redirect URLs.
+
+Now run the app like above and sign in once, so your profile exists, and then make yourself an admin from the SQL Editor:
+
+```sql
+update public.profiles set is_admin = true where email = 'you@umass.edu';
+```
+
+After that you can approve professors at http://localhost:3000/admin.
+
+For emails, make a Gmail account, turn on 2-Step Verification and create an app password. The address emails get sent from isn't hardcoded anywhere, it only comes from `GMAIL_SENDER`, so open `backend/.env` and swap our `vouch.notifications@gmail.com` for your own address, then put the app password in `GMAIL_APP_PASSWORD`.
+### Deploying
+
+We deploy on Vercel. `frontend/` and `backend/` get deployed separately but with the same env vars, plus a few that point them at each other: `NEXT_PUBLIC_API_URL` is the backend URL, and `CORS_ORIGINS` and `APP_BASE_URL` are the frontend URL. You also have to add the frontend URL with `/**` at the end to the Supabase redirect URLs.
 
 ## How it works
 
-- `frontend/` is a Next.js app. Sign-in happens here through Supabase.
-- `backend/` is a FastAPI server. The frontend sends the user's Supabase token with every request, and the backend checks it.
-- The database is Supabase (Postgres), and only the backend talks to it. `backend/supabase/schema.sql` is the full schema, and `backend/supabase/migrations/` has every change we made along the way.
-- Emails go out through Gmail, for example when a professor confirms a moment.
+The frontend in `frontend/` is a Next.js app, and that's where sign-in happens through Supabase. Every request it makes to the FastAPI backend in `backend/` carries the user's Supabase token, and the backend checks that token before doing anything.
 
-The API is documented in `backend/docs/`, and you can try it at http://127.0.0.1:8000/docs while the backend is running.
+The database is Supabase (Postgres), and only the backend talks to it. The full schema is in `backend/supabase/schema.sql`, and `backend/supabase/migrations/` has every change we made to it along the way. Emails, like the one a student gets when a professor confirms their moment, go out through Gmail.
 
+The API docs are in `backend/docs/`, and while the backend is running you can also try the endpoints out at http://127.0.0.1:8000/docs.
