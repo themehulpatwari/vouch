@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Paperclip, X } from "lucide-react";
+import { ExternalLink, FileText, Paperclip, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -32,7 +32,7 @@ type MomentAttachmentsProps = {
   className?: string;
 };
 
-/** A moment's photos and videos. Both sides can view them; the student can change them until the professor responds. */
+/** A moment's photos, videos and PDFs. Both sides can view them; the student can change them until the professor responds. */
 export function MomentAttachments({ momentId, status, editable, reviewer = "your professor", className }: MomentAttachmentsProps) {
   const [attachments, setAttachments] = useState<AttachmentRecord[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -160,7 +160,7 @@ export function MomentAttachments({ momentId, status, editable, reviewer = "your
           {attachments.length === 0 ? (
             <p className="text-sm text-muted">
               {canChange
-                ? "Add a photo or short video to help your professor remember this moment."
+                ? "Add a photo, short video or PDF to help your professor remember this moment."
                 : "No files attached."}
             </p>
           ) : (
@@ -209,12 +209,24 @@ type AttachmentTileProps = {
 function AttachmentTile({ attachment, onRemove, removing, disabled }: AttachmentTileProps) {
   const { url, fileName, mimeType, sizeBytes } = attachment;
   const isVideo = mimeType === "video/mp4";
+  const isPdf = mimeType === "application/pdf";
 
   return (
     <li className="group relative overflow-hidden rounded-row border border-glass-border bg-glass-subtle">
       <div className="relative aspect-4/3 bg-glass-strong">
         {!url ? (
           <div className="flex size-full items-center justify-center text-xs text-muted">Unavailable</div>
+        ) : isPdf ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${fileName}`}
+            className="flex size-full flex-col items-center justify-center gap-1.5 text-muted transition-colors duration-300 ease-smooth hover:text-accent motion-reduce:transition-none"
+          >
+            <FileText size={28} strokeWidth={1.75} aria-hidden />
+            <span className="text-xs font-medium">PDF</span>
+          </a>
         ) : isVideo ? (
           // Plays inline; preload only the first frame and length
           <video src={url} controls preload="metadata" className="size-full object-cover" aria-label={fileName} />

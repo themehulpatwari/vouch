@@ -1,4 +1,4 @@
-"""Files attached to a moment, such as a photo or short video that helps a professor
+"""Files attached to a moment, such as a photo, short video or PDF that helps a professor
 remember what the moment was.
 
 The files live in a private Supabase Storage bucket. The database stores only the
@@ -26,7 +26,7 @@ MAX_PER_MOMENT = 5
 SIGNED_URL_SECONDS = 3600
 # The student can add or remove files only until the professor responds
 EDITABLE_STATUSES = ("draft", "pending")
-EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "video/mp4": "mp4"}
+EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "video/mp4": "mp4", "application/pdf": "pdf"}
 
 ATTACHMENT_COLUMNS = "id, storage_path, file_name, mime_type, size_bytes, created_at"
 
@@ -50,6 +50,8 @@ def sniff_mime(head: bytes) -> str | None:
         return "image/jpeg"
     if head[4:8] == b"ftyp":
         return "video/mp4"
+    if head.startswith(b"%PDF-"):
+        return "application/pdf"
     return None
 
 
@@ -132,7 +134,7 @@ def upload_attachment(
     profile: dict = Depends(get_current_profile),
     db: Client = Depends(get_db),
 ):
-    """Attach a PNG, JPEG or MP4 to a moment the caller logged."""
+    """Attach a PNG, JPEG, MP4 or PDF to a moment the caller logged."""
     moment = get_moment(db, moment_id, profile)
     require_editable(moment, profile)
 
@@ -155,7 +157,7 @@ def upload_attachment(
 
     mime_type = sniff_mime(data[:12])
     if mime_type is None:
-        raise HTTPException(415, "Only PNG, JPEG and MP4 files can be attached.")
+        raise HTTPException(415, "Only PNG, JPEG, MP4 and PDF files can be attached.")
 
     # A random name avoids collisions and odd characters; the original name is kept in the table
     path = f"{moment_id}/{uuid4()}.{EXTENSIONS[mime_type]}"

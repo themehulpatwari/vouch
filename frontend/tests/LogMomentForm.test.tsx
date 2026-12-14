@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LogMomentForm } from "@/app/student/(app)/moments/new/LogMomentForm";
 import { createVouchRequest } from "@/lib/data/moments";
 import { uploadAttachments } from "@/lib/moment-attachments";
-import { saveSupportingMaterials } from "@/lib/supporting-materials";
 import type { MomentRecord } from "@/lib/types";
 
 vi.mock("@/components/auth/AuthGate", () => ({
@@ -16,10 +15,6 @@ vi.mock("@/lib/moment-attachments", async (importOriginal) => ({
 }));
 vi.mock("@/lib/data/moments", () => ({ createVouchRequest: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({ UNIVERSITY_EMAIL_DOMAIN: "umass.edu" }));
-vi.mock("@/lib/supporting-materials", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supporting-materials")>(),
-  saveSupportingMaterials: vi.fn(),
-}));
 
 const moment: MomentRecord = {
   id: "moment-1", title: "Project", type: "presentation", courseCode: "CS 320",
@@ -31,7 +26,6 @@ const moment: MomentRecord = {
 beforeEach(() => {
   vi.mocked(uploadAttachments).mockReset().mockResolvedValue({ uploaded: [], failed: [] });
   vi.mocked(createVouchRequest).mockReset().mockResolvedValue(moment);
-  vi.mocked(saveSupportingMaterials).mockReset().mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
@@ -64,10 +58,10 @@ describe("LogMomentForm supporting materials", () => {
 
   it("should show the file validation errors without losing selected files", () => {
     render(<LogMomentForm />);
-    const picker = screen.getByLabelText("Files (optional)");
-    fireEvent.change(picker, { target: { files: [new File(["hello"], "notes.pdf")] } });
-    fireEvent.change(picker, { target: { files: [new File(["hello"], "notes.txt")] } });
-    expect(screen.getByText(/choose a PDF, PNG, JPEG or MP4/)).toBeTruthy();
+    const picker = screen.getByTestId("attachment-input");
+    fireEvent.change(picker, { target: { files: [new File(["hello"], "notes.pdf", { type: "application/pdf" })] } });
+    fireEvent.change(picker, { target: { files: [new File(["hello"], "notes.txt", { type: "text/plain" })] } });
+    expect(screen.getByText(/isn't a PNG, JPEG, MP4 or PDF/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove notes.pdf" })).toBeTruthy();
   });
 
@@ -79,44 +73,13 @@ describe("LogMomentForm supporting materials", () => {
     expect(createVouchRequest).not.toHaveBeenCalled();
   });
 
-  it("should save materials locally using the created moment ID", async () => {
-    fillForm();
-    const file = new File(["hello"], "notes.pdf");
-    fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://example.com/project" } });
-    fireEvent.change(screen.getByLabelText("Files (optional)"), { target: { files: [file] } });
-    submit();
-    await screen.findByText("Request sent");
-    expect(saveSupportingMaterials).toHaveBeenCalledWith("moment-1", ["https://example.com/project"], [file]);
-  });
-
-  it("should keep the attachment data out of the existing moment creation request", async () => {
-    fillForm();
-    fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://example.com/project" } });
-    fireEvent.change(screen.getByLabelText("Files (optional)"), { target: { files: [new File(["hello"], "notes.pdf")] } });
-    submit();
-    await screen.findByText("Request sent");
-    const input = vi.mocked(createVouchRequest).mock.calls[0][1];
-    expect(input).not.toHaveProperty("files");
-    expect(input).not.toHaveProperty("links");
-  });
-
-  it("should retry the failed local storage without creating a duplicate moment", async () => {
-    vi.mocked(saveSupportingMaterials).mockRejectedValueOnce(new Error("Storage full"));
-    fillForm();
-    submit();
-    await screen.findByText("Storage full");
-    fireEvent.click(screen.getByRole("button", { name: "Finish request" }));
-    await screen.findByText("Request sent");
-    expect(createVouchRequest).toHaveBeenCalledTimes(1);
-    expect(saveSupportingMaterials).toHaveBeenCalledTimes(2);
-  });
-
   it("should show progress and prevents repeated submission while saving", async () => {
     let finish!: () => void;
-    vi.mocked(saveSupportingMaterials).mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+    vi.mocked(uploadAttachments).mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve({ uploaded: [], failed: [] }); }));
     fillForm();
+    fireEvent.change(screen.getByTestId("attachment-input"), { target: { files: [new File(["photo"], "photo.png", { type: "image/png" })] } });
     submit();
-    await screen.findByText("Saving attachments in this browser…");
+    await screen.findByText("Uploading 1 file…");
     expect((screen.getByRole("button", { name: "Sending…" }) as HTMLButtonElement).disabled).toBe(true);
     submit();
     expect(createVouchRequest).toHaveBeenCalledTimes(1);
@@ -127,39 +90,10 @@ describe("LogMomentForm supporting materials", () => {
   it("should clear all attachments and links when logging another moment", async () => {
     fillForm();
     fireEvent.change(screen.getByLabelText("Link 1"), { target: { value: "https://example.com/project" } });
-    fireEvent.change(screen.getByLabelText("Files (optional)"), { target: { files: [new File(["hello"], "notes.pdf")] } });
+    fireEvent.change(screen.getByTestId("attachment-input"), { target: { files: [new File(["hello"], "notes.pdf", { type: "application/pdf" })] } });
     submit();
     fireEvent.click(await screen.findByRole("button", { name: "Log another" }));
     expect((screen.getByLabelText("Link 1") as HTMLInputElement).value).toBe("");
     expect(screen.queryByRole("button", { name: "Remove notes.pdf" })).toBeNull();
-  });
-});
-
-
-describe("shared uploads alongside local materials", () => {
-  it("uploads shared media and saves PDFs locally on the same moment", async () => {
-    fillForm();
-    const photo = new File(["photo"], "photo.png", { type: "image/png" });
-    const pdf = new File(["pdf"], "notes.pdf", { type: "application/pdf" });
-    const sharedPicker = document.querySelector('input[accept^="image/png"]')!;
-    fireEvent.change(sharedPicker, { target: { files: [photo] } });
-    fireEvent.change(screen.getByLabelText("Files (optional)"), { target: { files: [pdf] } });
-    submit();
-    await screen.findByText("Request sent");
-    expect(uploadAttachments).toHaveBeenCalledWith("moment-1", [photo]);
-    expect(saveSupportingMaterials).toHaveBeenCalledWith("moment-1", [], [pdf]);
-  });
-
-  it("does not upload shared files twice when local storage needs a retry", async () => {
-    vi.mocked(saveSupportingMaterials).mockRejectedValueOnce(new Error("Storage full"));
-    fillForm();
-    const photo = new File(["photo"], "photo.png", { type: "image/png" });
-    fireEvent.change(document.querySelector('input[accept^="image/png"]')!, { target: { files: [photo] } });
-    submit();
-    await screen.findByText("Storage full");
-    fireEvent.click(screen.getByRole("button", { name: "Finish request" }));
-    await screen.findByText("Request sent");
-    expect(uploadAttachments).toHaveBeenCalledTimes(1);
-    expect(createVouchRequest).toHaveBeenCalledTimes(1);
   });
 });

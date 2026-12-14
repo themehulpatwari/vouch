@@ -1,6 +1,6 @@
 # Attachments
 
-Docs for `routes/attachments.py`. A student can attach photos or short videos to a moment so the professor remembers what it was, now or years later. Files are stored in the private `moment-attachments` Storage bucket; the database keeps only the path. Links to files are signed URLs that expire after an hour, so list the attachments again whenever a moment is shown and never save a `url`.
+Docs for `routes/attachments.py`. A student can attach photos, short videos or PDFs to a moment so the professor remembers what it was, now or years later. Files are stored in the private `moment-attachments` Storage bucket; the database keeps only the path. Links to files are signed URLs that expire after an hour, so list the attachments again whenever a moment is shown and never save a `url`.
 
 Every endpoint requires a bearer token (see `docs/auth.md`), so each can also return:
 - 401 `Not authenticated` if there's no bearer token
@@ -38,7 +38,7 @@ Errors:
 
 Attaches a file. Send `multipart/form-data` with one field named `file`. Do not set the `Content-Type` header yourself; the browser adds it with the boundary. (`apiFetch` must not force `application/json` for this call.)
 
-- Allowed: PNG, JPEG, MP4. The type is read from the file's contents, not its name.
+- Allowed: PNG, JPEG, MP4, PDF. The type is read from the file's contents, not its name.
 - Up to 4 MB per file and 5 files per moment. The limit is low because Vercel, where the backend is deployed, rejects requests over 4.5 MB.
 
 Response (201): the new attachment (shape above).
@@ -51,7 +51,7 @@ Errors:
 - 404 `Moment not found`
 - 409 `Attachments can't change after the professor has responded.`
 - 413 `The file is too large (4 MB max).`
-- 415 `Only PNG, JPEG and MP4 files can be attached.`
+- 415 `Only PNG, JPEG, MP4 and PDF files can be attached.`
 - 422 if `id` isn't a UUID or there is no `file` field
 - 500 / 502 if storing or saving failed; the upload is undone, so it is safe to retry
 

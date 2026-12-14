@@ -64,10 +64,10 @@ describe("MomentAttachments", () => {
     render(<MomentAttachments momentId="m1" status="pending" editable />);
     await screen.findByRole("button", { name: /add files/i });
 
-    const pdf = new File(["x"], "notes.pdf", { type: "application/pdf" });
-    fireEvent.change(screen.getByTestId("attachment-input"), { target: { files: [pdf] } });
+    const text = new File(["x"], "notes.txt", { type: "text/plain" });
+    fireEvent.change(screen.getByTestId("attachment-input"), { target: { files: [text] } });
 
-    expect(await screen.findByText(/notes.pdf isn't a PNG, JPEG or MP4/)).toBeTruthy();
+    expect(await screen.findByText(/notes.txt isn't a PNG, JPEG, MP4 or PDF/)).toBeTruthy();
     expect(calls("POST")).toHaveLength(0);
   });
 

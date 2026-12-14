@@ -4,6 +4,7 @@ import { Pencil, Save, Trash2, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { LinksField } from "@/components/domain/LinksField";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/FormMessage";
 import { Input, Select, Textarea } from "@/components/ui/Input";
@@ -169,6 +170,7 @@ export function MomentEditor({ moment, onSaved }: MomentEditorProps) {
         value={form.description}
         onChange={(e) => update("description", e.target.value)}
       />
+      <LinksField links={form.links} onChange={(links) => update("links", links)} disabled={saving} />
 
       {error && <FormMessage tone="error">{error}</FormMessage>}
 

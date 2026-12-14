@@ -75,6 +75,8 @@ create table public.moments (
   status text not null default 'pending'
     check (status in ('draft', 'pending', 'confirmed', 'declined')),
   confirmed_at timestamptz,
+  -- Supporting http(s) links the student adds for the professor
+  links text[] not null default '{}' check (cardinality(links) <= 5),
   created_at timestamptz not null default now()
 );
 
@@ -239,7 +241,7 @@ values (
   'moment-attachments',
   false,
   4194304,
-  array['image/png', 'image/jpeg', 'video/mp4']
+  array['image/png', 'image/jpeg', 'video/mp4', 'application/pdf']
 );
 
 commit;

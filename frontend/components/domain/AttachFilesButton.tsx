@@ -13,7 +13,7 @@ type AttachFilesButtonProps = {
   className?: string;
 };
 
-/** An outline "Attach files" button that opens the file picker for photos and videos */
+/** An outline "Attach files" button that opens the file picker for photos, videos and PDFs */
 export function AttachFilesButton({ onPick, disabled, children = "Attach files", className }: AttachFilesButtonProps) {
   const input = useRef<HTMLInputElement>(null);
 

@@ -29,6 +29,8 @@ export type Moment = {
 /** A moment plus who logged it and the professor asked to vouch for it (a "vouch request") */
 export type MomentRecord = Moment & {
   description?: string;
+  /** Supporting http(s) links the student added. The backend sends [] when there are none. */
+  links?: string[];
   studentName: string;
   studentEmail: string;
   professorName: string;
@@ -52,7 +54,7 @@ export type CommentRecord = {
 export type AttachmentRecord = {
   id: string;
   fileName: string;
-  mimeType: "image/png" | "image/jpeg" | "video/mp4";
+  mimeType: "image/png" | "image/jpeg" | "video/mp4" | "application/pdf";
   sizeBytes: number;
   /** ISO timestamp */
   createdAt: string;
@@ -126,15 +128,4 @@ export type PublicProfile = {
   githubUrl?: string;
   /** Only moments a professor confirmed, newest first */
   moments: (Omit<Moment, "status"> & { description?: string; professorName?: string })[];
-};
-
-/** A supporting file saved only in this browser. */
-export type LocalAttachmentRecord = {
-  id: string;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  createdAt: string;
-  /** Temporary object URL for a file stored in this browser. */
-  url?: string;
 };

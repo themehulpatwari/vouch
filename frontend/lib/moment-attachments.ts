@@ -9,10 +9,10 @@ import type { AttachmentRecord, MomentStatus } from "@/lib/types";
 export const ATTACHMENT_MAX_MB = 4;
 export const ATTACHMENT_MAX_BYTES = ATTACHMENT_MAX_MB * 1024 * 1024;
 export const ATTACHMENT_MAX_PER_MOMENT = 5;
-export const ATTACHMENT_TYPES = ["image/png", "image/jpeg", "video/mp4"] as const;
+export const ATTACHMENT_TYPES = ["image/png", "image/jpeg", "video/mp4", "application/pdf"] as const;
 /** For <input type="file" accept>, so the picker only offers files the backend takes */
-export const ATTACHMENT_ACCEPT = "image/png,image/jpeg,video/mp4,.png,.jpg,.jpeg,.mp4";
-export const ATTACHMENT_HINT = `PNG, JPEG or MP4, up to ${ATTACHMENT_MAX_MB} MB each, ${ATTACHMENT_MAX_PER_MOMENT} per moment.`;
+export const ATTACHMENT_ACCEPT = "image/png,image/jpeg,video/mp4,application/pdf,.png,.jpg,.jpeg,.mp4,.pdf";
+export const ATTACHMENT_HINT = `PNG, JPEG, MP4 or PDF, up to ${ATTACHMENT_MAX_MB} MB each, ${ATTACHMENT_MAX_PER_MOMENT} per moment.`;
 
 /** Signed links last an hour; past this, list again before the shown ones stop working */
 export const ATTACHMENT_URL_REFRESH_MS = 45 * 60 * 1000;
@@ -29,7 +29,7 @@ export function attachmentProblem(file: File): string | null {
   if (file.size > ATTACHMENT_MAX_BYTES) return `${file.name} is too large (${ATTACHMENT_MAX_MB} MB max).`;
   // Some browsers leave the type blank; let the backend decide those
   if (file.type && !(ATTACHMENT_TYPES as readonly string[]).includes(file.type)) {
-    return `${file.name} isn't a PNG, JPEG or MP4.`;
+    return `${file.name} isn't a PNG, JPEG, MP4 or PDF.`;
   }
   return null;
 }

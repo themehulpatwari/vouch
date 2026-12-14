@@ -69,7 +69,7 @@ describe("moment attachments", () => {
     expect(attachmentProblem(file("blank-type", ""))).toBeNull(); // backend decides
     expect(attachmentProblem(file("empty.png", "image/png", 0))).toMatch(/empty/);
     expect(attachmentProblem(file("big.png", "image/png", ATTACHMENT_MAX_BYTES + 1))).toMatch(/too large/);
-    expect(attachmentProblem(file("doc.pdf", "application/pdf"))).toMatch(/PNG, JPEG or MP4/);
+    expect(attachmentProblem(file("doc.txt", "text/plain"))).toMatch(/PNG, JPEG, MP4 or PDF/);
   });
 
   it("only lets attachments change while the moment is pending", () => {

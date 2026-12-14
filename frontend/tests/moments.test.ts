@@ -68,6 +68,7 @@ describe("moments data", () => {
         courseCode: "CS 320",
         date: "2026-10-01",
         professorEmail: "prof@umass.edu",
+        links: [],
       }),
     });
     expect(result.current.moments).toEqual([moment]);
