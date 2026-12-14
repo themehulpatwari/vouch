@@ -1,0 +1,71 @@
+
+(base) minh-han@minh-han-Legion-Pro-5-16IRX9:~/Codes/UMass-Amherst/vouch$ 
+
+Please navigate to this location on my PC.
+
+Nov 14, 7:17 PM
+I’m now working in /home/minh-han/Codes/UMass-Amherst/vouch.
+
+Nov 14, 7:17 PM
+please read this task assignment, check the git status, and suggests the steps to complete this.
+
+Nov 14, 7:18 PM
+SCRUM-33 asks: “Professor can see all moments of a student, search by student — Integration.” It’s assigned to you and marked In Progress, but has no description or acceptance criteria.
+
+Git status:
+
+Branch: main, matching the locally recorded origin/main. I haven’t fetched GitHub.
+One uncommitted change: frontend/package-lock.json — 144 deleted lines, all removing libc metadata.
+Nothing staged. I made no changes.
+The integration foundation already exists:
+
+GET /api/moments?as=professor returns moments sent to the signed-in professor, including student names and emails.
+useMoments() already connects the frontend to that endpoint.
+My Students is still a placeholder.
+Dashboard search only filters pending moments, then displays up to four results. It doesn’t provide a student’s complete history.
+Moment details and reviewed-moment lists already exist and can be reused.
+I suggest these steps:
+
+Confirm what “all moments” means. The current API exposes only moments sent to that professor. Seeing a student’s moments sent to other professors would require an explicit access rule and backend changes. My proposed starting scope is all moments that professor is authorized to see, across pending, confirmed, and declined statuses.
+
+Prepare a feature branch, such as integration/SCRUM-33-student-moments. Preserve the existing lockfile change and keep it separate from this task.
+
+Implement My Students using the existing API. Group the professor’s moments by student email, display each student with moment counts, and support case-insensitive search by name or email.
+
+Show a selected student’s complete authorized history. Include every status, newest first, with links to the existing moment detail pages. Distinguish loading, request errors, no students, and no search matches.
+
+Verify the integration. Test duplicate names, name/email search, clearing search, all three statuses, and status updates. Check with two professors that each sees only their own assigned moments. Run the existing tests, frontend lint, and build.
+
+Open a focused PR documenting the visibility rule and verification results. If another teammate owns the student-list UI, integrate their component rather than building a second version.
+
+Likely scope: mainly frontend integration using the existing endpoint; backend work depends on the intended visibility rule.
+
+Nov 14, 7:19 PM
+
+1 annotation
+clarify this
+
+Nov 14, 7:21 PM
+Annotation 1 “All moments of a student” could mean either:
+
+All moments sent to this professor. If a student sends you five moments—two pending, two confirmed, one declined—you can search for that student and see all five. The current API supports this.
+Every moment that student has logged, including those sent to other professors. If the student also sends three moments to another professor, you would see all eight. The current API doesn’t support this; it would require backend changes and a decision about who can access those records.
+I recommend the first interpretation as the starting scope. The ticket title alone doesn’t establish whether professors should see moments shared with other professors.
+
+Nov 14, 7:21 PM
+I believe all moments sent to this professor is the choice.
+
+Nov 14, 7:21 PM
+Agreed. For SCRUM-33, “all moments” means every moment the student sent to the signed-in professor, including pending, confirmed, and declined moments.
+
+The feature should let the professor search students by name or email, select a student, and view that student’s moments newest first. Moments sent to other professors stay outside this view.
+
+The existing API supports this scope, so the work should primarily be frontend integration.
+
+Nov 14, 7:22 PM
+provide a suitable, descriptive, and detailed branch name. 
+
+Nov 14, 7:22 PM
+integration/SCRUM-33-professor-search-students-view-all-assigned-moments
+
+Nov 14, 7:22 PM
