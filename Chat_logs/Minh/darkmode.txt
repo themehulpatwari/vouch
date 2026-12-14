@@ -1,0 +1,155 @@
+
+Can you locate the local vouch repository in my computer under Codes/Umass Amherst.
+There should be a vouch repository under there.
+Git confirmed the local Vouch repository is at 
+/home/minh-han/Codes/UMass-Amherst/vouch
+.
+
+cd ~/Codes/UMass-Amherst/vouch
+
+Our team is planning to build a light/dark mode feature for our app vouch. The feature will be used by both professors and students. 
+
+Light mode will be the default style that we currently have. We plan to design dark mode right now. Therefore, design the corresponding dark mode styles and give us a preview on that now.
+
+The preview shows Vouch’s student dashboard on top and professor dashboard below, using sample data. Both use the same dark navy surfaces and frosted cards as a counterpart to the current light theme. Light remains the default in the proposed design.
+
+Dark-mode style	Proposed color	Where it appears
+Page, card, raised row	#10131C, #1A202C, #222A38	Each layer gets slightly lighter so individual moments stand out inside a card
+Primary and secondary text	#F1F4FA, #B3BDCD	Moment titles take priority over names, course codes, and descriptions
+Student accent	#70DCA7 mint	Selected navigation, Log a Moment, and links
+Professor accent	#B6A3FF lavender	Selected navigation and links
+Confirmed and pending	#70DCA7 mint, #F4C477 amber	Labeled statuses use the same colors across both roles
+One deliberate choice is the professor’s Confirm button. It uses the same mint students see on a Confirmed moment, while lavender identifies the professor workspace. Decline uses an outlined treatment so the two adjacent actions are easy to distinguish.
+
+This is a visual mockup for team review. The theme switch and styles have not been implemented in the repository.
+
+User attachment
+Task: Convert the attached desktop web dashboard screenshot from light mode into a cohesive dark mode design. Treat the attached image as a strict layout and component reference—do not redesign the app.
+
+1. Strict Preservation Rules
+
+Keep the exact 16:9 widescreen layout, generous whitespace, card widths, spacing, and full-height left-docked sidebar (do not make the sidebar a floating card).
+Keep the exact purple rounded-square "Vouch" logo icon and text—do not replace it with a checkmark or add extra subtitles under the logo.
+Keep the exact lightweight, clean geometric sans-serif typography, text sizes, and hierarchy.
+Keep all text content, card structure, and list rows faithful to the screenshot.
+2. Dark Mode Material & Color System (Translate Light Mode Physics)
+
+Background Canvas: Replace the pastel light canvas with a deep obsidian/slate-black base (#090D12), layered with soft, low-opacity (12–18%) ambient radial mesh gradients in the exact same positions as the original: deep emerald/teal top-left, subtle muted olive/warm glow bottom-center, and deep midnight blue on the right.
+Frosted Glass Surfaces (Sidebar & Cards): Keep the signature translucent glassmorphism. Use dark frosted glass (rgba(255, 255, 255, 0.04) to 0.06 fill with backdrop blur) so the dark ambient mesh subtly bleeds through, framed by crisp, delicate 1px translucent borders (rgba(255, 255, 255, 0.08)).
+Active Sidebar State: Match the understatement of the light mode—use a subtle elevated dark-glass pill (rgba(255, 255, 255, 0.09)) with a thin light border and crisp white text.
+KPI Icon Badges & Accents: Preserve the solid, vibrant rounded-square icon badges (blue, amber, emerald) with white icons inside, tuned slightly softer so they sit comfortably on dark glass. Keep the + Log a Moment button a refined medium emerald pill with white text.
+Recent Moments Panel: Keep it as one unified dark frosted glass container with thin hairline dividers (rgba(255, 255, 255, 0.06)) between rows. Render status badges as soft, low-opacity tinted pills with a colored dot (matching the light mode style).
+Text Contrast: Primary headings in crisp off-white (#F3F4F6), secondary labels and metadata in muted cool gray (#9CA3AF).
+3. Do NOT Include
+
+Do NOT use loud neon green/purple solid blocks for active nav items or buttons.
+Do NOT turn list rows into separate chunky floating sub-cards.
+Do NOT use flat opaque matte gray cards with thick borders or heavy bold display fonts.
+Do NOT add browser chrome or extra UI widgets that aren't in the original.
+…
+
+
+
+The second preview is the final dark-mode design. It uses a full-height, left-docked sidebar, a subtle glass selection for Dashboard, and emerald buttons for logging a moment. The three zero-count KPI cards and the “No moments yet” panel follow the attached student dashboard.
+
+This is a visual mockup. The purple logo artwork, typography, and spacing are approximate.
+
+User attachment
+Now apply the exact same dark-mode material system, glass opacity, typography weight, borders, and card styling from the dark Student dashboard above to this Professor dashboard screenshot.
+
+Maintain the exact 16:9 layout, 4-column stat row, top-right frosted search bar, and unified Pending Confirmations glass panel.
+Swap only the ambient mesh gradient hues to match the Professor light mode's palette: deep violet/indigo top-left, muted dusty rose/plum bottom-center, and deep midnight blue on the right (at 12–18% opacity over #090D12).
+Keep the purple Vouch logo, full-height frosted sidebar, and subtle translucent active nav pill identical to the Student dark mode.
+
+The Professor dark-mode preview pairs the Student dashboard’s frosted surfaces and full-height sidebar with deep indigo at the top left, muted plum at the bottom center, and midnight blue on the right.
+
+The four-column stat row, top-right search bar, and unified Pending Confirmations panel retain the Professor screenshot’s content, including all four zero counts and the “You’re all caught up” empty state. Exact glass opacity and font weight are approximated in this image mockup.
+
+User attachment
+We are ready to implement the Light / Dark Mode feature across both the frontend and backend using the dark-mode styles we finalized above (keeping our current light mode as the default).
+
+1. Git Branch Setup (Do This First)
+Make sure you branch off the latest main/default branch.
+Create and switch to a new branch named: 2026-12-07-dark-mode-frontend-backend
+Perform all work and commits exclusively on this branch.
+2. Codebase Inspection
+Before editing files, inspect our existing codebase to match our current conventions for:
+
+Styling/theming setup, layout wrappers, and Student vs. Professor routes (including both Settings pages).
+User database schema, migrations, authentication flow, and profile/settings API endpoints.
+3. Backend Scope (Theme Persistence)
+Add an appearance/theme preference field to the user model/schema (allowed values: "light" | "dark", defaulting to "light"), following our existing migration and validation patterns.
+Expose or extend the authenticated user settings/profile endpoint(s) so both Students and Professors can fetch and update their theme preference.
+Return the saved theme preference as part of the user/session payload (or initial settings fetch) so preferences persist across devices and sessions.
+4. Frontend Scope (Theme Engine & Settings Bar)
+Global Theme System: Implement a shared theme provider/hook applying the finalized dark-mode styles (ambient gradients, dark frosted glass cards, borders, text contrast, and component tokens) across both Student and Professor views while keeping the existing light mode unchanged as the default.
+No Flash on Load: Cache the active theme locally (e.g., localStorage + root dark class/attribute before hydration) and sync with the backend preference once the user loads.
+Appearance Settings Bar (Student & Professor Settings Pages):
+Refer to the attached mockup for placement and structure: inside the main Settings container on both the Student Settings page and the Professor Settings page, add a full-width horizontal setting bar.
+Left side: Label reading Appearance (optionally with a short subtle subtitle showing the active mode, e.g., Light / Dark).
+Right side: A clickable, changeable Sun / Moon icon button that toggles between light and dark mode (using our existing icon library).
+Important Styling Rule: Treat the grey bar in the mockup purely as a layout wireframe—style the row natively to match our app's frosted-glass design system in both light and dark modes (clean borders, hover states, and proper contrast), keeping any existing placeholder content cleanly separated below it.
+Behavior & UX: Apply the theme change optimistically on click, persist it via the backend API, roll back with a subtle error state if the request fails, and include accessible aria-label / aria-pressed attributes and keyboard support.
+Build this as a reusable component shared by both Settings pages rather than duplicating logic.
+5. Verification & Required Output
+Run the project's typecheck, linter, and build/test commands to ensure nothing breaks in either mode.
+When finished, provide a concise, structured List of Changes containing:
+Branch name and commit summary.
+Backend changes (files modified/added, schema/migration updates, API endpoints).
+Frontend changes (files modified/added, theme provider, shared Settings bar component, CSS/token updates).
+Manual testing steps (including any DB migration commands we need to run locally).
+…
+Implemented persistent Light / Dark Mode for both Students and Professors. Light is the default. Both Settings pages now have an Appearance row with a keyboard-accessible Sun / Moon toggle. Switching updates the interface immediately. A failed save restores the previous theme and displays an inline error.
+
+1. Branch and commit
+Branch	2026-12-07-dark-mode-frontend-backend
+Commit	4ea87dd — Add persistent light and dark appearance settings for both roles
+Base	300bae5, the local origin/main fetched December 7 at 12:03 p.m. Eastern
+Checkout	
+Open the feature checkout
+The original repository was read-only in this session, so I created and committed the branch in a separate checkout. GitHub DNS was unavailable, so I could not verify whether remote main had advanced beyond 300bae5. The feature checkout is clean.
+
+2. Backend changes
+Schema: 
+20261207000000_profile_theme.sql
+ adds profiles.theme with a light default for existing and new profiles. The database rejects nulls and values outside light and dark.
+API: 
+profiles.py
+ adds authenticated GET and PATCH endpoints at /api/profiles/me/settings. Both return {"theme":"light"} or {"theme":"dark"}. Updates use the signed-in profile ID.
+Tests: backend/tests/test_profiles.py covers both roles, authentication, invalid values, and account-scoped writes.
+3. Frontend changes
+ThemeProvider.tsx
+ loads the saved preference after authentication and handles optimistic updates, rollback, and retry. The root layout and lib/theme.ts apply the cached appearance before hydration. Sign-out resets the browser to light.
+AppearanceBar.tsx
+ supplies the shared full-width Settings row, active-mode label, and native toggle button with aria-label and aria-pressed. Both role-specific Settings pages place it above the existing placeholder.
+globals.css
+ and the canonical token stylesheet define the obsidian canvas, translucent glass, hairline borders, text colors, and role-specific gradients. Shared sidebar, list row, button, avatar, icon, and status components use the updated styling.
+frontend/tests/AppearanceBar.test.tsx covers cached first paint, server reconciliation, successful saves, and failed-save rollback.
+Verification: 147 frontend tests and 109 backend tests passed. ESLint, TypeScript, and Tailwind CSS compilation passed. The backend suite used a temporary pipe-based asyncio adapter because the sandbox blocks local sockets. The production build remains unverified: the standard build could not download Inter, and the offline Turbopack retry hit the sandbox’s port restriction. I did not apply the migration to a live database or visually verify the authenticated screens in a browser.
+
+4. Manual testing
+To bring the committed branch into your usual repository and apply the migration to a running local Supabase instance:
+
+cd ~/Codes/UMass-Amherst/vouch
+branch=2026-12-07-dark-mode-frontend-backend
+git fetch ~/Documents/Codex/2026-12-07/new-chat/vouch "$branch:refs/heads/$branch"
+git switch "$branch"
+
+(cd backend && supabase migration up --local)
+npm --prefix frontend run build
+npm run dev
+
+Sign in as a Student with no saved preference. Open Settings → Appearance, confirm it starts on Light, then use the keyboard to switch to Dark.
+Reload the dashboard and sign in with the same account in a second browser. Confirm the saved dark appearance loads in both.
+Repeat with a Professor account. Check the violet/plum background, four stat cards, search field, and Pending Confirmations panel.
+With Settings loaded, take the browser offline and toggle. Confirm the appearance changes immediately, rolls back, and shows the inline error. Reconnect and toggle again to verify recovery.
+
+20261207000000_profile_theme.sql
+Code
+
+profiles.py
+Code
+
+ThemeProvider.tsx
+Code
+2 more
