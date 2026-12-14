@@ -1,0 +1,217 @@
+Claude Code chat log - Tirth Jajadia
+Project: vouch (CS320)
+Dates: 2026-10-24 to 2026-11-30
+Branches: backend/db-client, backend/profiles, backend/courses, backend/moments,
+backend/moment-status, backend/edit-moment, backend/notifications
+Task: backend for vouches (moments): profiles, courses, logging/listing/confirming
+moments, editing a moment, notifications for the bell. Also sprint presentation help.
+
+Testing note: I wrote all the backend tests myself. Claude did not write any test
+code. It suggested which cases to cover and once looked over my tests without
+changing them.
+
+==============================================================================
+PROMPT 1 - plan the backend for vouches (2026-10-24)
+==============================================================================
+
+I want you to write plan.md for writing backend. Today we are only going to touch
+backend, and also ensure backend is consistent with frontend that is all. [...] we
+are trying to make a full stack website for students, profs and TA for writing better
+LORs, where students and TAs could write vouches for their profiles and then profs can
+approve it. [...] analyze them and ask me question if anything is unclear [...] be
+analyzing what other people wrote and be consistent with it. For todays job we are
+trying to write backend for like showing a vouch and keeping it after log in log out.
+[...] write a plan.md which will not be comited on github [...] professional comits.
+
+Decisions (my answers to Claude's questions):
+1. A vouch is a "moment" in the database, stored per profile, so it is still there
+   after logging out and back in.
+2. Scope for now: the student side (profiles, courses, moments).
+3. No PRs until I say so. Imperative, atomic commit messages.
+4. The database belongs to a separate team: we never create or change tables.
+
+What was done:
+- Read frontend/lib/types.ts, frontend/lib/data/moments.ts and the database schema,
+  and wrote plan.md (kept local, not committed).
+- backend/db.py: one shared Supabase client using the secret key. Because that key
+  skips row level security, every query filters by the signed-in user's id.
+- Explained the .env values (SUPABASE_URL, keys, UNIVERSITY_EMAIL_DOMAIN=umass.edu,
+  which limits sign-in to UMass accounts).
+
+==============================================================================
+PROMPT 2 - professors, PR size, what db.py is
+==============================================================================
+
+for now there are no profs, we have mods how just do the approve who are the profs
+[...] are we doing one big PR or small PRs [...] what did we do with db.py. What do
+you mean by shared database client [...] why did we add umass.edu in .env
+
+What was done:
+- Professors are accounts an admin approved (role = professor); only they can be
+  asked to confirm a moment.
+- "Shared client" = one connection object reused by every endpoint, instead of each
+  route making its own.
+
+==============================================================================
+PROMPT 3 - implement the student-side endpoints (2026-10-24 to 2026-10-26)
+==============================================================================
+
+Check the latest updates in the repo and implement our feature accordingly.
+
+What was done:
+- routes/profiles.py: get_current_profile (creates the profile row if it is missing)
+  and GET /api/profiles/me.
+- routes/courses.py: GET and POST /api/courses, plus find_or_create_course (matches
+  "cs  320" to "CS 320", new courses get a term like "Fall 2026" from the date).
+- routes/moments.py:
+  - GET /api/moments?as=student|professor
+  - POST /api/moments (checks the professor email is an approved UMass professor;
+    every new moment starts pending)
+  - PATCH /api/moments/{id}/status (only the professor it was sent to can confirm,
+    decline, or undo; anyone else gets 404)
+- Responses match MomentRecord in frontend/lib/types.ts (camelCase).
+
+==============================================================================
+PROMPT 4 - PR closed, split it up
+==============================================================================
+
+The Pr is closed. there are lot of errors [...] dont add urself as a collaborator and
+every single end point. it is better if you do a seperate PR for them. because there
+is too much code to review.
+
+What was done:
+- Rebuilt the work as 5 small stacked PRs, with no Claude co-author lines:
+  #17 shared Supabase client, #18 profiles, #19 courses, #20 moments (log and list),
+  #21 confirm/decline.
+
+==============================================================================
+PROMPT 5 - docs (2026-10-28)
+==============================================================================
+
+what did we implement again? And also tell me update the docs file, there is a
+example and docs, for documenting end points for intergration [...] Dont do the PR
+now just comit it.
+
+What was done:
+- backend/docs/profiles.md, courses.md and moments.md in the same format as
+  docs/example.md: the frontend call, request/response JSON, and every error.
+- Confirmed the full flow works: a student logs a vouch, it shows on that
+  professor's dashboard, and they confirm or decline it.
+
+==============================================================================
+PROMPT 6 - open the PRs, fix a merge conflict (2026-10-31 to 2026-11-03)
+==============================================================================
+
+Do the PR then if everything is good.
+One of the PRs have merge conflict look into it
+
+What was done:
+- Opened #17-#21. #17 conflicted with the approvals work in main.py (both added a
+  router import); kept both. All five merged.
+
+==============================================================================
+PROMPT 7 - sprint presentation slides (2026-11-03)
+==============================================================================
+
+So now we are tasked with making a presentation. [...] i think we are supposed to do
+it for the 11,12,13 slides [...] Give me what to do in those slides, it has to be
+consistent. And what is left in these slides.
+
+Also: a prompt to give a fresh Claude chat to build the slides, and steps to move
+the slides into Canva.
+
+What was done:
+- Checked what was merged and wrote content for the Moment Feature slides (student
+  dashboard, professor dashboard, Log a Moment + backend flowchart) in the style of
+  the earlier slides, plus a list of what was still missing.
+- Wrote a copy-paste prompt and a materials checklist for a new chat, and step by
+  step instructions for importing the .pptx into Canva.
+
+==============================================================================
+PROMPT 8 - edit a moment (2026-11-13)
+==============================================================================
+
+Check the changes since there is work done on the repo, now I am to implement a
+backend for editing a vouch and how it works is if the prof has not approved a
+moment/vouch then student can change the vouch as much as he wants more over if the
+vouch is approved and then students edits it, it will send the vouch again for
+approval to prof. So go on and plan it and then implement this thingy. As usual no
+tests.
+
+Decisions (my answers to Claude's questions):
+1. The student can also change which professor it goes to.
+2. A declined moment can be edited too and goes back to pending.
+3. No email on edit.
+
+What was done:
+- PATCH /api/moments/{id}: the student who logged it sends only the fields that
+  change. Pending stays pending; confirmed or declined goes back to pending and the
+  confirmation is cleared. Saving with nothing actually changed does nothing, so it
+  doesn't undo a confirmation. Anyone else gets 404.
+- Moved the professor lookup out of log_moment so creating and editing use the same
+  checks and messages.
+- docs/moments.md updated. PR #32, no Claude co-author.
+- A check on main was already failing from another PR (approvals, missing email in
+  its fake data) and #30 forgot python-multipart in requirements.txt. Neither was
+  ours; both were noted in the PR for the team.
+- #32 later had a merge conflict in docs/moments.md. Merged main into the branch
+  (no force push), so the approval stayed, then it was merged.
+
+==============================================================================
+PROMPT 9 - notifications for the bell (2026-11-22)
+==============================================================================
+
+The bell button on the menus, not sure if only proff has it or both of them have,
+check and just make it work and u know itegrate it too. [...] Plan it and then
+implement the plan
+
+Decisions (my answers to Claude's questions):
+1. Backend only, we never touch the frontend.
+2. No counts, no red dot, no read/unread: clicking the bell just lists recent
+   notifications with dates.
+3. Student: "confirmed" and "declined" (with the professor's latest comment).
+   Professor: "this student requested a vouch".
+
+What was done:
+- Found the bell only exists on the professor dashboard and has no click handler.
+- GET /api/notifications: up to 50, newest first, built from moments and comments
+  (no new tables). The side is picked from the caller's role. The database has no
+  decline time, so a declined item uses the professor's latest comment time.
+- docs/notifications.md. PR #46, merged.
+- Later: the bell still does nothing when clicked, because the frontend has not
+  been connected to the endpoint yet. That is for the frontend team.
+
+==============================================================================
+PROMPT 10 - slides for this sprint's frontend changes (2026-11-22)
+==============================================================================
+
+go over the changes that were made in the front end in last 4 days from 19th nov
+thursday and give me what to give to the claude chat brandnew, like what prompt and
+what old slides to give and everything again this time too.
+
+Decisions: 4 slides, and include #47 (student profile integration).
+
+What was done:
+- Went through PRs #40, #41, #43, #44, #45 and #47: student profile and share link,
+  professor My Students and profile view, delete a moment, the non-UMass sign-in
+  page, removed Courses/Requests tabs.
+- Wrote the screenshot list and the copy-paste prompt for a new chat.
+
+==============================================================================
+PROMPT 11 - running the app locally for screenshots (2026-11-22)
+==============================================================================
+
+how do i run and get them [...] i dont think i have a prof account so do let me know
+the whole process step by step
+It doesnt let me log in [...] it jusst throws me back onto login page?
+
+What was done:
+- Steps to run the backend and frontend and take each screenshot.
+- Login bug: my frontend .env.local had the Supabase secret key instead of the
+  publishable key (copied from the wrong line), and Supabase refuses secret keys
+  from a browser. Fixed by using the publishable key. Claude recommended having
+  the DB team rotate the secret key, since it had been pasted into the chat.
+- For the professor screenshots without a second account: added my email to
+  DUAL_ROLE_EMAILS in my local backend/.env (a built-in testing setting in
+  backend/roles.py), so one account counts as student and professor locally.
+  Nothing changed in the shared database.
