@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
 import { CommentThread } from "@/components/domain/CommentThread";
-import { SupportingMaterialsView } from "@/components/domain/SupportingMaterials";
 import { MomentAttachments } from "@/components/domain/MomentAttachments";
 import { MomentEditor } from "@/components/domain/MomentEditor";
 import { MomentReview } from "@/components/domain/MomentReview";
@@ -19,6 +18,7 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useMoments } from "@/lib/data/moments";
 import { formatDate } from "@/lib/format";
+import { supportingLink } from "@/lib/moment-links";
 import { MOMENT_TYPES } from "@/lib/moment-types";
 import { studentProfileHref } from "@/lib/student-profiles";
 import type { MomentRecord } from "@/lib/types";
@@ -85,6 +85,8 @@ export function MomentDetailView({ moment: cached, as, currentEmail, backLink }:
   const [edited, setEdited] = useState<{ from: MomentRecord; saved: MomentRecord } | null>(null);
   const moment = edited?.from === cached ? edited.saved : cached;
   const { icon, color, label } = MOMENT_TYPES[moment.type];
+  // The backend only saves http(s) links; this keeps anything else from becoming a link
+  const links = (moment.links ?? []).map(supportingLink).filter((link): link is string => link !== null);
   const otherParty =
     as === "student"
       ? { heading: "Vouching professor", name: moment.professorName ? `Prof. ${moment.professorName}` : "No longer on Vouch", email: moment.professorEmail }
@@ -128,13 +130,30 @@ export function MomentDetailView({ moment: cached, as, currentEmail, backLink }:
                   </dd>
                 </div>
               )}
+              {links.length > 0 && (
+                <div>
+                  <dt className="text-xs font-medium text-muted">Supporting links</dt>
+                  {links.map((url, index) => (
+                    <dd key={`${url}-${index}`} className="mt-1">
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex max-w-full items-start gap-1.5 text-accent underline underline-offset-2"
+                      >
+                        <ExternalLink size={14} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />
+                        <span className="break-all">{url}</span>
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </dd>
+                  ))}
+                </div>
+              )}
             </dl>
 
             {as === "professor" && <MomentReview moment={moment} />}
             {as === "student" && <MomentEditor key={moment.id} moment={moment} onSaved={(saved) => setEdited({ from: cached, saved })} />}
           </SectionCard>
-
-          <SupportingMaterialsView key={moment.id} moment={moment} editable={as === "student" && moment.status === "pending"} />
 
           <MomentAttachments
             momentId={moment.id}

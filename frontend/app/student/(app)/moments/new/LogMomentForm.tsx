@@ -1,13 +1,19 @@
 "use client";
 
-import { ArrowLeft, Plus, Send, SendHorizontal, X } from "lucide-react";
+import { ArrowLeft, Paperclip, Plus, Send, SendHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
 import { useCurrentUser } from "@/components/auth/AuthGate";
-import { AttachmentPicker } from "@/components/domain/AttachmentPicker";
 import { AttachFilesButton } from "@/components/domain/AttachFilesButton";
-import { attachmentProblem, ATTACHMENT_MAX_PER_MOMENT, uploadAttachments } from "@/lib/moment-attachments";
+import { LinksField } from "@/components/domain/LinksField";
+import {
+  ATTACHMENT_HINT,
+  ATTACHMENT_MAX_PER_MOMENT,
+  attachmentProblem,
+  formatBytes,
+  uploadAttachments,
+} from "@/lib/moment-attachments";
 import { TopBar } from "@/components/layout/TopBar";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,8 +22,8 @@ import { FormMessage } from "@/components/ui/FormMessage";
 import { Input, Select, Textarea } from "@/components/ui/Input";
 import { createVouchRequest } from "@/lib/data/moments";
 import { errorMessage } from "@/lib/format";
+import { linksToSave } from "@/lib/moment-links";
 import { MOMENT_TYPES } from "@/lib/moment-types";
-import { saveSupportingMaterials, supportingLink, validateFiles } from "@/lib/supporting-materials";
 import { UNIVERSITY_EMAIL_DOMAIN } from "@/lib/supabase";
 import type { MomentRecord, MomentType } from "@/lib/types";
 
@@ -33,12 +39,9 @@ export function LogMomentForm() {
   const [date, setDate] = useState(today);
   const [professorEmail, setProfessorEmail] = useState("");
   const [description, setDescription] = useState("");
-  const [sharedFiles, setSharedFiles] = useState<File[]>([]);
-  const [uploadProblems, setUploadProblems] = useState<string[]>([]);
-  const [links, setLinks] = useState<string[]>([""]);
   const [files, setFiles] = useState<File[]>([]);
-  // Keep the saved moment if local file storage fails, so retry never posts another request.
-  const [created, setCreated] = useState<MomentRecord | null>(null);
+  const [fileProblems, setFileProblems] = useState<string[]>([]);
+  const [links, setLinks] = useState<string[]>([""]);
   const [progress, setProgress] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,22 +52,19 @@ export function LogMomentForm() {
     if (pending) return;
     setPending(true);
     setError(null);
+    setFileProblems([]);
     try {
-      const values = links.map((link) => link.trim()).filter(Boolean);
-      const validLinks = values.map(supportingLink);
-      if (validLinks.some((link) => link === null)) throw new Error("Use a full http:// or https:// link (up to 2,048 characters).");
-      validateFiles(files);
+      const savedLinks = linksToSave(links);
       setProgress("Sending request…");
-      const moment = created ?? await createVouchRequest(user, {
-        title, type, courseCode, date, description, professorEmail,
+      const moment = await createVouchRequest(user, {
+        title, type, courseCode, date, description, professorEmail, links: savedLinks,
       });
-      if (!created) {
-        const { failed } = await uploadAttachments(moment.id, sharedFiles);
-        setUploadProblems(failed.map(({ file, reason }) => `${file.name}: ${reason}`));
+      // The moment exists now, so a file that fails is reported on the next screen, not retried here
+      if (files.length > 0) {
+        setProgress(`Uploading ${files.length === 1 ? "1 file" : `${files.length} files`}…`);
+        const { failed } = await uploadAttachments(moment.id, files);
+        setFileProblems(failed.map(({ file, reason }) => `${file.name}: ${reason}`));
       }
-      setCreated(moment);
-      setProgress("Saving attachments in this browser…");
-      await saveSupportingMaterials(moment.id, validLinks as string[], files);
       setSent(moment);
     } catch (e) {
       setError(errorMessage(e));
@@ -74,16 +74,27 @@ export function LogMomentForm() {
     }
   }
 
+  function pickFiles(picked: File[]) {
+    const next = [...files];
+    const problems: string[] = [];
+    for (const file of picked) {
+      const problem = attachmentProblem(file);
+      if (problem) problems.push(problem);
+      else if (next.length >= ATTACHMENT_MAX_PER_MOMENT) problems.push(`A moment can have at most ${ATTACHMENT_MAX_PER_MOMENT} attachments.`);
+      else next.push(file);
+    }
+    setFiles(next);
+    setFileProblems(problems);
+  }
+
   function reset() {
-    setSharedFiles([]);
-    setUploadProblems([]);
+    setFiles([]);
+    setFileProblems([]);
     setTitle("");
     setDescription("");
     setDate(today());
     setSent(null);
-    setCreated(null);
     setLinks([""]);
-    setFiles([]);
     setError(null);
   }
 
@@ -92,7 +103,11 @@ export function LogMomentForm() {
       <>
         <TopBar title="Request sent" subtitle="Your professor will see it in their pending confirmations." />
         <Card className="max-w-2xl animate-rise motion-reduce:animate-none">
-          {uploadProblems.map((problem) => <FormMessage key={problem} tone="error">{problem} You can retry from the moment’s page.</FormMessage>)}
+          {fileProblems.map((problem) => (
+            <FormMessage key={problem} tone="error">
+              {problem} You can add it again from the moment’s page.
+            </FormMessage>
+          ))}
           <EmptyState
             icon={SendHorizontal}
             color="green"
@@ -121,7 +136,7 @@ export function LogMomentForm() {
 
       <Card className="max-w-2xl animate-rise p-6 motion-reduce:animate-none sm:p-8">
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
-          <fieldset disabled={pending || created !== null} className="flex min-w-0 flex-col gap-5">
+          <fieldset disabled={pending} className="flex min-w-0 flex-col gap-5">
             <Input
               label="What did you do?"
               placeholder="e.g. Final Project Presentation"
@@ -177,55 +192,42 @@ export function LogMomentForm() {
           </fieldset>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-fg">Shared photos and videos (optional)</p>
-            <p className="text-xs text-muted">Uploaded to your moment so your professor can view them on their device.</p>
-            <AttachFilesButton disabled={pending || created !== null || sharedFiles.length >= ATTACHMENT_MAX_PER_MOMENT} onPick={(picked) => {
-              const next = [...sharedFiles];
-              const problems: string[] = [];
-              for (const file of picked) {
-                const problem = attachmentProblem(file);
-                if (problem) problems.push(problem);
-                else if (next.length >= ATTACHMENT_MAX_PER_MOMENT) problems.push("A moment can have at most 5 shared attachments.");
-                else next.push(file);
-              }
-              setSharedFiles(next);
-              setUploadProblems(problems);
-            }} />
-            {sharedFiles.map((file, index) => <div key={index} className="flex items-center gap-2 text-sm">
-              <span>{file.name}</span>
-              <Button variant="ghost" size="sm" disabled={pending || created !== null} onClick={() => setSharedFiles((current) => current.filter((_, i) => i !== index))}>Remove shared {file.name}</Button>
-            </div>)}
-            {uploadProblems.map((problem) => <FormMessage key={problem} tone="error">{problem}</FormMessage>)}
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <p className="text-[13px] font-medium text-fg-secondary">Supporting links (optional)</p>
-            <p className="text-xs text-muted">Share a project, document or other context. Make sure your professor has access.</p>
-            {links.map((link, index) => (
-              <div key={index} className="flex items-end gap-2">
-                <div className="min-w-0 flex-1">
-                  <Input label={`Link ${index + 1}`} type="url" disabled={pending} placeholder="https://…" maxLength={2048} value={link}
-                    onChange={(event) => setLinks((current) => current.map((value, i) => i === index ? event.target.value : value))} />
-                </div>
-                <Button variant="ghost" size="icon" className="mb-1.5" aria-label={`Remove link ${index + 1}`} disabled={pending} onClick={() => setLinks((current) => current.filter((_, i) => i !== index))}><X aria-hidden /></Button>
-              </div>
+            <p className="text-[13px] font-medium text-fg-secondary">Attachments (optional)</p>
+            <p className="text-xs text-muted">Your professor can open these from the moment. {ATTACHMENT_HINT}</p>
+            <AttachFilesButton
+              className="self-start"
+              disabled={pending || files.length >= ATTACHMENT_MAX_PER_MOMENT}
+              onPick={pickFiles}
+            />
+            {files.length > 0 && (
+              <ul className="flex flex-col gap-2">
+                {files.map((file, index) => (
+                  <li key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-control bg-glass-subtle px-3 py-2 text-sm">
+                    <Paperclip size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-accent" />
+                    <span className="min-w-0 flex-1 break-all text-fg">
+                      {file.name} <span className="text-xs text-muted">({formatBytes(file.size)})</span>
+                    </span>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
+                      aria-label={`Remove ${file.name}`}
+                    >
+                      <X aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {fileProblems.map((problem) => (
+              <FormMessage key={problem} tone="error">
+                {problem}
+              </FormMessage>
             ))}
-            {links.length < 5 && <Button variant="outline" size="sm" className="self-start" disabled={pending} onClick={() => setLinks((current) => [...current, ""])}><Plus aria-hidden /> Add link</Button>}
           </div>
 
-          {created && !pending && <p role="status" className="text-sm text-fg-secondary">Your moment is saved. Retry saving the supporting materials, or remove them and finish.</p>}
-
-          <p className="text-xs text-muted">Files and links are saved only in this browser. They are available in the professor view here, but are not sent to the professor’s device.</p>
-
-          <AttachmentPicker files={files} disabled={pending} onRemove={(index) => setFiles((current) => current.filter((_, i) => i !== index))} onSelect={(selected) => {
-            try {
-              validateFiles([...files, ...selected]);
-              setFiles((current) => [...current, ...selected]);
-              setError(null);
-            } catch (e) {
-              setError(errorMessage(e));
-            }
-          }} />
+          <LinksField links={links} onChange={setLinks} disabled={pending} />
 
           {error && <FormMessage tone="error">{error}</FormMessage>}
           {pending && <p role="status" className="text-sm text-muted">{progress}</p>}
@@ -237,7 +239,7 @@ export function LogMomentForm() {
             </Link>
             <Button type="submit" disabled={pending}>
               <Send strokeWidth={2} aria-hidden />
-              {pending ? "Sending…" : created ? "Finish request" : "Send Vouch Request"}
+              {pending ? "Sending…" : "Send Vouch Request"}
             </Button>
           </div>
         </form>

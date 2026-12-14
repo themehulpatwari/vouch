@@ -119,6 +119,8 @@ type NewMoment = {
   date: string;
   description: string;
   professorEmail: string;
+  /** Checked supporting links (lib/moment-links.ts linksToSave) */
+  links?: string[];
 };
 
 /**
@@ -138,6 +140,7 @@ export async function createVouchRequest(student: CurrentUser, input: NewMoment)
       date: input.date,
       description: input.description.trim() || undefined,
       professorEmail,
+      links: input.links ?? [],
     }),
   });
   setMoments(keyFor(student.email, "student"), (moments) => [record, ...moments]);

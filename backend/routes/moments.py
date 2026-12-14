@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status, BackgroundTasks
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 from pydantic.alias_generators import to_camel
 from supabase import Client
 
@@ -25,9 +25,22 @@ router = APIRouter(prefix="/api/moments", tags=["moments"])
 
 MomentType = Literal["presentation", "discussion", "grade", "meeting", "tutoring"]
 
+MAX_LINKS = 5
+
+
+def check_link(value: str) -> str:
+    """A supporting link the professor can open: a full http(s) URL, at most 2048 characters."""
+    value = value.strip()
+    if not value.lower().startswith(("http://", "https://")) or len(value) > 2048 or any(c.isspace() for c in value):
+        raise ValueError("Use a full http:// or https:// link (up to 2,048 characters).")
+    return value
+
+
+Links = Annotated[list[Annotated[str, AfterValidator(check_link)]], Field(max_length=MAX_LINKS)]
+
 # moments links to profiles twice, so each join names the column it follows
 MOMENT_COLUMNS = (
-    "id, title, type, occurred_on, status, description, "
+    "id, title, type, occurred_on, status, description, links, "
     "course:courses(code), "
     "student:profiles!student_id(full_name, email, email_notifications), "
     "voucher:profiles!voucher_id(full_name, email, email_notifications), "
@@ -43,6 +56,7 @@ class MomentRecord(CamelModel):
     date: str
     status: str
     description: str | None = None
+    links: list[str] = []
     student_name: str
     student_email: str
     # None only if the professor's account was deleted (voucher_id is set to null)
@@ -58,6 +72,7 @@ class NewMoment(CamelModel):
     date: date
     description: str | None = Field(default=None, max_length=1000)
     professor_email: NonEmptyStr
+    links: Links = []
 
 
 # Module-level alias: inside MomentEdit, the field named "date" would shadow the type
@@ -74,6 +89,8 @@ class MomentEdit(CamelModel):
     # null or "" clears the description
     description: str | None = Field(default=None, max_length=1000)
     professor_email: NonEmptyStr | None = None
+    # The whole new list; [] removes them all
+    links: Links | None = None
 
     @model_validator(mode="after")
     def only_description_can_be_cleared(self):
@@ -98,6 +115,7 @@ def to_record(row: dict) -> dict:
         "date": row["occurred_on"],
         "status": row["status"],
         "description": row.get("description"),
+        "links": row.get("links") or [],
         "student_name": display_name(row["student"]),
         "student_email": row["student"]["email"],
         "student_email_notifications": row["student"].get("email_notifications", True),
@@ -179,6 +197,7 @@ def log_moment(
                 "type": body.type,
                 "title": body.title,
                 "description": (body.description or "").strip() or None,
+                "links": body.links,
                 "occurred_on": body.date.isoformat(),
                 "status": "pending",
             }
@@ -238,7 +257,7 @@ def edit_moment(
     # the same 404 as a missing id, so moment ids can't be probed.
     rows = (
         db.table("moments")
-        .select("id, course_id, voucher_id, type, title, description, occurred_on, status")
+        .select("id, course_id, voucher_id, type, title, description, links, occurred_on, status")
         .eq("id", str(moment_id))
         .eq("student_id", profile["id"])
         .execute()
@@ -263,6 +282,8 @@ def edit_moment(
         new["course_id"] = find_or_create_course(db, profile["id"], body.course_code, day)
     if "professor_email" in sent:
         new["voucher_id"] = find_professor_id(db, body.professor_email)
+    if "links" in sent:
+        new["links"] = body.links
 
     # Only real changes count, so saving the form unchanged doesn't undo a confirmation
     changes = {column: value for column, value in new.items() if value != current[column]}

@@ -22,6 +22,7 @@ Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types
   "date": "2026-10-07",
   "status": "pending",
   "description": "Presented our auth design.",
+  "links": ["https://github.com/team/vouch"],
   "studentName": "Dat Nguyen",
   "studentEmail": "dnguyen@umass.edu",
   "professorName": "Marius Minea",
@@ -32,6 +33,7 @@ Every endpoint returns moments shaped like `MomentRecord` in `frontend/lib/types
 
 - `status` is `pending`, `confirmed` or `declined`.
 - `description` is left out when there is none.
+- `links` are the student's supporting links, `[]` when there are none. Both the student and the professor see them; the public profile doesn't.
 - `studentName` and `professorName` fall back to the part of the email before `@`.
 - `professorName` and `professorEmail` are left out only if the professor's account was deleted.
 - `commentCount` is how many comments the moment has (`0` for a new one). The comments themselves are at `GET /api/moments/{id}/comments` (see `docs/comments.md`).
@@ -89,7 +91,8 @@ Request:
   "courseCode": "CS 320",
   "date": "2026-10-07",
   "description": "Presented our auth design.",
-  "professorEmail": "marius@umass.edu"
+  "professorEmail": "marius@umass.edu",
+  "links": ["https://github.com/team/vouch"]
 }
 ```
 
@@ -98,6 +101,7 @@ Request:
 - `courseCode`: required, up to 20 characters. Matched to the student's courses ignoring case and extra spaces (`cs  320` is `CS 320`). A new code adds a course, with the code as its name and the term from `date` (for example `Fall 2026`).
 - `date`: `YYYY-MM-DD`
 - `description`: optional, up to 1000 characters
+- `links`: optional, up to 5 full `http://` or `https://` links of up to 2048 characters each
 - `professorEmail`: an account on the university domain with the `professor` role. New sign-ups are `student`, so the role must be set before they can be asked.
 
 Response (201): the new moment (shape above), with `"status": "pending"` and `"commentCount": 0`.
@@ -126,12 +130,14 @@ Request (any subset of these fields):
   "courseCode": "CS 320",
   "date": "2026-10-07",
   "description": "Presented our auth design and the demo.",
-  "professorEmail": "marius@umass.edu"
+  "professorEmail": "marius@umass.edu",
+  "links": ["https://github.com/team/vouch"]
 }
 ```
 
 - The fields and limits are the same as `POST /api/moments`.
 - `description: null` or `""` clears the description. The other fields can't be `null`.
+- `links` replaces the whole list. Send `[]` to remove them all.
 - A new `courseCode` is matched or added the same way as when logging a moment.
 - A new `professorEmail` sends the moment to that professor instead. The previous professor no longer sees it.
 

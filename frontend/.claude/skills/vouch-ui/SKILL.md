@@ -107,7 +107,7 @@ components/
             ✅ SearchInput (⌘K)  ✅ NotificationBell  ✅ Menu  ✅ Toast  ✅ EmptyState
             ✅ AvatarStack  ✅ Input (+ Select, Textarea)  ✅ PasswordInput  ✅ GoogleButton  ✅ Divider  ✅ FormMessage
   domain/   ✅ ConfirmationRow  ✅ CourseRow (role-specific right side via `trailing`)
-            ✅ MomentRow  ✅ CommentThread  ✅ MomentAttachments  ✅ AttachFilesButton
+            ✅ MomentRow  ✅ CommentThread  ✅ MomentAttachments  ✅ AttachFilesButton  ✅ LinksField
 lib/
   ✅ cn.ts  ✅ format.ts (formatDate, pluralize)  ✅ types.ts
   ✅ moment-types.ts  ✅ nav.ts (NAV.student, NAV.professor)

@@ -4,6 +4,7 @@
 
 import { apiFetch } from "@/lib/api";
 import { isUniversityEmail, normalizeEmail } from "@/lib/auth";
+import { linksToSave, typedLinks } from "@/lib/moment-links";
 import { UNIVERSITY_EMAIL_DOMAIN } from "@/lib/supabase";
 import type { MomentRecord, MomentType } from "@/lib/types";
 
@@ -16,9 +17,11 @@ export type MomentForm = {
   date: string;
   description: string;
   professorEmail: string;
+  /** As typed, blanks included */
+  links: string[];
 };
 
-/** Only the fields that changed. A null description clears it. */
+/** Only the fields that changed. A null description clears it, and links replace the whole list. */
 export type MomentChanges = Partial<Omit<MomentForm, "description">> & { description?: string | null };
 
 export function formFrom(moment: MomentRecord): MomentForm {
@@ -29,6 +32,7 @@ export function formFrom(moment: MomentRecord): MomentForm {
     date: moment.date,
     description: moment.description ?? "",
     professorEmail: moment.professorEmail ?? "",
+    links: [...(moment.links ?? [])],
   };
 }
 
@@ -49,6 +53,9 @@ export function changesFrom(moment: MomentRecord, form: MomentForm): MomentChang
   if (form.date !== moment.date) changes.date = form.date;
   if (description !== (moment.description ?? "")) changes.description = description || null;
   if (professorEmail !== normalizeEmail(moment.professorEmail ?? "")) changes.professorEmail = professorEmail;
+  const links = typedLinks(form.links);
+  const before = moment.links ?? [];
+  if (links.length !== before.length || links.some((link, i) => link !== before[i])) changes.links = links;
   return changes;
 }
 
@@ -60,6 +67,7 @@ export async function editMoment(id: string, changes: MomentChanges): Promise<Mo
   if (changes.professorEmail !== undefined && !isUniversityEmail(changes.professorEmail)) {
     throw new Error(`Use the professor's @${UNIVERSITY_EMAIL_DOMAIN} email.`);
   }
+  if (changes.links !== undefined) linksToSave(changes.links);
   const saved = await apiFetch<MomentRecord>(`/api/moments/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify(changes),
