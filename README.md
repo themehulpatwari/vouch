@@ -8,7 +8,7 @@ The live app is at https://vouch-nine-chi.vercel.app
 
 ## Running it locally
 
-You'll need Node 22+ and Python 3. First clone the repo:
+You'll need Node 22+ and Python 3, and the commands below are the same on Windows, Mac and Linux. First clone the repo:
 
 ```bash
 git clone https://github.com/themehulpatwari/vouch.git
